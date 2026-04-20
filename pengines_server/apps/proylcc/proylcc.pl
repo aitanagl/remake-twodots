@@ -8,7 +8,11 @@ connect(Grid, NumOfColumns, Path, [
     effect(Grid2, [gravity])
 ]) :-
     path_color(Grid, Path, Color),
-    remove_path(Grid, Path, Grid0),
+	(es_figura_cerrada(Path)->
+		eliminar_color_completo(Grid, Color, Grid0)
+	;
+		remove_path(Grid, Path, Grid0)
+	),
     expand_water(Grid0, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
     apply_gravity(Grid1, NumOfColumns, GridGravedad),
@@ -55,3 +59,29 @@ generar_nuevos_puntos([Celda|RestoGrid], [Celda|RestoNuevaGrid]):-
 	Celda \= [],
 	Celda \= [~],
 	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
+es_figura_cerrada(Path):-
+	length(Path, Longitud),
+	Longitud>=5, 
+	Path=[Inicio|Resto],
+	last(Resto,Fin),
+	Inicio=Fin. 
+%% eliminar_color_completo(+Grid, +Color, -NuevaGrid)
+% Caso base: Si terminamos de recorrer la grilla, devolvemos la lista vacía.
+eliminar_color_completo([], _, []).
+
+% Caso 1: La celda tiene EXACTAMENTE el color que queremos eliminar (y nada de agua).
+% La transformamos en un hueco vacío [].
+eliminar_color_completo([ [Color] | RestoGrid ], Color, [ [] | RestoNuevaGrid ]) :-
+    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+
+% Caso 2: La celda tiene el color que queremos eliminar, PERO además tiene agua [~].
+% Quitamos el color pero dejamos el agua [~] intacta.
+eliminar_color_completo([ [Color, ~] | RestoGrid ], Color, [ [~] | RestoNuevaGrid ]) :-
+    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+
+% Caso 3: La celda tiene cualquier otra cosa (otro color, obstáculo, ya estaba vacía, etc).
+% La dejamos exactamente igual y seguimos buscando.
+eliminar_color_completo([ Celda | RestoGrid ], Color, [ Celda | RestoNuevaGrid ]) :-
+    Celda \= [Color],
+    Celda \= [Color, ~],
+    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).	
