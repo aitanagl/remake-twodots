@@ -1,5 +1,6 @@
 :- module(proylcc, [ connect/4 ]).
 :- use_module(library(lists)).
+:- use_module(library(random)).
 
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
 connect(Grid, NumOfColumns, Path, [
@@ -10,7 +11,8 @@ connect(Grid, NumOfColumns, Path, [
     remove_path(Grid, Path, Grid0),
     expand_water(Grid0, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
-    apply_gravity(Grid1, NumOfColumns, Grid2).
+    apply_gravity(Grid1, NumOfColumns, GridGravedad),
+	generar_nuevos_puntos(GridGravedad, Grid2).
 
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
@@ -28,10 +30,28 @@ remove_path(Grid, [Idx|Rest], Result) :-
 %% Reemplaza el elemento en posición Idx por NewVal
 replace([_|T], 0, NewVal, [NewVal|T]).
 replace([H|T], Idx, NewVal, [H|T2]) :-
-    Idx > 0,
+    Idx > 0,    
     Idx1 is Idx - 1,
     replace(T, Idx1, NewVal, T2).
 
 expand_water(Grid, _, _, Grid).
 count_achieved(_, _, _, []).
 apply_gravity(Grid, _, Grid).
+
+generar_nuevos_puntos([],[]).
+
+%generar color al azar y lo ponemos en la nueva celda
+generar_nuevos_puntos([[]| RestoGrid], [[NuevoColor]| RestoNuevaGrid]) :-
+	random_member(NuevoColor, [r,c,p,y,g]),
+	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
+
+%generar color al azar y lo acompañamos con agua 
+generar_nuevos_puntos([[~]| RestoGrid], [[NuevoColor, ~]| RestoNuevaGrid]):-
+	random_member(NuevoColor, [r,c,p,y,g]),
+	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
+
+%la celda ya tiene puntos o es obstaculo 
+generar_nuevos_puntos([Celda|RestoGrid], [Celda|RestoNuevaGrid]):-
+	Celda \= [],
+	Celda \= [~],
+	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
