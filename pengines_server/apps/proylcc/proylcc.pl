@@ -6,7 +6,8 @@
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
 connect(Grid, NumOfColumns, Path, [
     effect(Grid1, [achieved(Achieved)]),
-    effect(Grid2, [gravity])
+    effect(Grid2, [gravity]),
+    effect(Grid2, [status(Estado)])
 ]) :-
     path_color(Grid, Path, Color),
     (es_figura_cerrada(Path) ->
@@ -23,7 +24,9 @@ connect(Grid, NumOfColumns, Path, [
     expand_water(Grid0, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
     apply_gravity(Grid1, NumOfColumns, GridGravedad),
-    generar_nuevos_puntos(GridGravedad, Grid2).
+    generar_nuevos_puntos(GridGravedad, Grid2),
+    (check_victory(Grid2) -> Estado = win; Estado = continue).
+
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
     nth0(Idx, Grid, Cell),
@@ -244,3 +247,7 @@ set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
     replace(Grid, Idx, Cell, Grid1),
     NextRow is Row + 1,
     set_col(Grid1, NumCols, NumRows, Col, NextRow, Rest, GridOut).
+
+check_victory(Grid) :-
+    \+ (member(Celda, Grid), member(~, Celda), member(Color, [r, g, c, y, p])). 
+

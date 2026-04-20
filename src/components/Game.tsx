@@ -53,7 +53,7 @@ function Game() {
    */
   function onPathChange(newPath: number[]) {
     // No effect if waiting.
-    if (waiting) {
+    if (waiting || moves === 0) {
       return;
     }
     setPath(newPath);
@@ -87,7 +87,11 @@ function Game() {
     const response = await pengine.query(queryS);
     setPath([]);
     if (response) {
-      setMoves(moves! - 1);
+      setMoves(prev => {
+        const next = (prev ?? 0) - 1;
+        return next < 0 ? 0 : next;
+      })
+      //setMoves(moves! - 1);
       animateEffects(response['Effects']);
     } else {
       console.log("Prolog query failed")
