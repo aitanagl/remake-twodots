@@ -13,83 +13,51 @@
 % donde AuxiliaryInfo es una lista de información adicional que se quiera devolver 
 % para la UI (por ejemplo, los objetivos cumplidos, o qué celdas se vieron afectadas, etc).
 
-connect(
-	[
-		[-], [r], [c], [p], [-], [-], [-], [-],	
-		[c], [y], [g], [p], [r], [-], [-], [-],	
-		[r], [r], [g], [y], [r], [g], [-], [-],	
-		[y], [c], [-], [y], [c], [g], [g], [-],	
-		[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-		[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-		[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-		[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-		[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-	], 8, [21, 29, 30],
-	[
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [y], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [y], [r], [~], [-], [-],	
-			[y], [c], [-], [y], [c], [~], [~], [-],	
-			[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-			[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-			[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-		], [			
-			achieved([[g, 3], [~, 3]])
-			% o dejar libre qué info auxiliar para la UI se devuelve.			
-		]),
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [y], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [y], [r], [r, ~], [-], [-],	
-			[y], [c], [-], [y], [c], [c, ~], [r, ~], [-],	
-			[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-			[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-			[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-		], [gravity])
-	]
-).
+% connect(+Grid, +NumOfColumns, +Path, -Effects)
+connect(Grid, NumOfColumns, Path, Effects) :-
+    % 1. Transformamos la grilla quitando los puntos del Path
+    remover_puntos(Grid, 0, Path, GridSinPuntos),
+    
+    % (Aquí más adelante calcularás los objetivos logrados)
+    InfoAux = [], 
+    Efecto1 = effect(GridSinPuntos, InfoAux),
 
-connect(
-	[
-		[-], [r], [c], [p], [-], [-], [-], [-],	
-		[c], [y], [g], [p], [r], [-], [-], [-],	
-		[r], [r], [g], [y], [r], [g], [-], [-],	
-		[y], [c], [-], [y], [c], [g], [g], [-],	
-		[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-		[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-		[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-		[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-		[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-	], 8, [57, 58, 66, 65, 57],
-	[
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [], [r], [g], [-], [-],	
-			[~], [c], [-], [], [c], [g], [g], [-],	
-			[~], [c, ~], [-], [g], [c, ~], [~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [~], [c, ~], [-],	
-			[c, ~], [~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [~], [~], [~], [~], [-], [-], [-],	
-			[-], [~], [~], [~], [-], [-], [-], [-]
-		], [			
-			achieved([[y, 15], [~, 2]])			
-		]),		
-		effect([
-			[-], [r], [p], [c], [-], [-], [-], [-],	
-			[g], [g], [p], [c], [p], [-], [-], [-],	
-			[g], [g], [g], [r], [r], [r], [-], [-],	
-			[c, ~], [p], [-], [r], [r], [y], [g], [-],	
-			[r, ~], [r, ~], [-], [p], [c, ~], [g, ~], [c, ~], [c],	
-			[c, ~], [r, ~], [-], [p, ~], [c, ~], [g, ~], [c, ~], [-],	
-			[c, ~], [c,~], [c, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [c,~], [g,~], [g, ~], [c, ~], [-], [-], [-],	
-			[-], [c,~], [g, ~], [g, ~], [-], [-], [-], [-]
-		], [gravity])
-	]
-).
+    % 2. Aquí deberás aplicar la gravedad a GridSinPuntos.
+    % Por ahora, como no la hemos programado, pasamos la misma grilla.
+    % GridConGravedad = ... (¡Tu próximo desafío!)
+    GridConGravedad = GridSinPuntos,
+    Efecto2 = effect(GridConGravedad, [gravity]),
+
+    % 3. Empaquetamos los efectos para que React los anime secuencialmente
+    Effects = [Efecto1, Efecto2].
+
+% --- Predicados Auxiliares ---
+
+% remover_puntos(+GridOriginal, +IndexActual, +Path, -GridNueva)
+% Caso base: Si la grilla original está vacía, la nueva también.
+remover_puntos([], _, _, []).
+
+% Caso recursivo: Evaluamos celda por celda.
+remover_puntos([Celda|RestoGrid], Index, Path, [NuevaCelda|RestoNuevaGrid]) :-
+    ( member(Index, Path) ->
+        % Si el índice actual está en el camino, vaciamos la celda
+        vaciar_celda(Celda, NuevaCelda)
+    ;
+        % Si no, la celda queda exactamente igual
+        NuevaCelda = Celda
+    ),
+    NextIndex is Index + 1,
+    remover_puntos(RestoGrid, NextIndex, Path, RestoNuevaGrid).
+
+% vaciar_celda(+CeldaVieja, -CeldaNueva)
+% Manejamos los distintos casos de lo que hay dentro de la celda.
+
+% Si es un obstáculo, no le pasa nada.
+vaciar_celda([-], [-]).
+% Si tiene agua y un color (ej: [y, ~]), quitamos el color pero dejamos el agua.
+vaciar_celda([_Color, ~], [~]).
+% Si es un punto normal (ej: [r]), queda la celda vacía.
+vaciar_celda([_Color], []).
+% Si ya estaba vacía o solo tenía agua, queda igual.
+vaciar_celda([], []).
+vaciar_celda([~], [~]).
