@@ -1,5 +1,6 @@
 :- module(proylcc, [ connect/4 ]).
 :- use_module(library(lists)).
+:- use_module(library(pairs)).
 :- use_module(library(random)).
 
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
@@ -45,7 +46,6 @@ replace([H|T], Idx, NewVal, [H|T2]) :-
 
 expand_water(Grid, _, _, Grid).
 count_achieved(_, _, _, []).
-apply_gravity(Grid, _, Grid).
 
 generar_nuevos_puntos([],[]).
 
@@ -120,19 +120,121 @@ idx_a_fila_col(NumOfColumns, Idx, f(Fila, Col)) :-
 % Caso base: Si terminamos de recorrer la grilla, devolvemos la lista vacía.
 eliminar_color_completo([], _, []).
 
-% Caso 1: La celda tiene EXACTAMENTE el color que queremos eliminar (y nada de agua).
-% La transformamos en un hueco vacío [].
-eliminar_color_completo([ [Color] | RestoGrid ], Color, [ [] | RestoNuevaGrid ]) :-
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+% Caso 1: Encontramos EXACTAMENTE el color que buscamos.
+eliminar_color_completo([ [ColorTarget] | RestoGrid ], ColorTarget, [ [] | RestoNuevaGrid ]) :-
+    !, % El corte (!) evita que Prolog intente saltar al Caso 3 por error
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 2: La celda tiene el color que queremos eliminar, PERO además tiene agua [~].
-% Quitamos el color pero dejamos el agua [~] intacta.
-eliminar_color_completo([ [Color, ~] | RestoGrid ], Color, [ [~] | RestoNuevaGrid ]) :-
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+% Caso 2: Encontramos el color que buscamos, pero sobre agua.
+eliminar_color_completo([ [ColorTarget, ~] | RestoGrid ], ColorTarget, [ [~] | RestoNuevaGrid ]) :-
+    !, 
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 3: La celda tiene cualquier otra cosa (otro color, obstáculo, ya estaba vacía, etc).
-% La dejamos exactamente igual y seguimos buscando.
-eliminar_color_completo([ Celda | RestoGrid ], Color, [ Celda | RestoNuevaGrid ]) :-
-    Celda \= [Color],
-    Celda \= [Color, ~],
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).	
+% Caso 3: Es cualquier otra cosa (otro color, obstáculo, vacío). Pasa de largo.
+eliminar_color_completo([ Celda | RestoGrid ], ColorTarget, [ Celda | RestoNuevaGrid ]) :-
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
+
+
+%calcula cuantas fias tiene la grilla y 
+%llama a apply gravity cols que recorre todas las columnas
+apply_gravity(Grid, NumCols, GridOut):- 
+	numrows(Grid, NumCols, NumRows),
+	apply_gravity_cols(Grid, NumCols, NumRows, 0, GridOut).
+
+numrows(Grid, NumCols, NumRows) :-
+    length(Grid, Len),
+    NumRows is Len // NumCols.
+
+
+%bucle recursivo aplica gravedad columna por colomna
+apply_gravity_cols(Grid, NumCols, NumRows, Col, GridOut) :-
+    ( Col >= NumCols ->
+        GridOut = Grid
+    ;
+        extract_col(Grid, NumCols, NumRows, Col, 0, ColCells),
+        gravity_col(ColCells, ColCellsOut),
+        set_col(Grid, NumCols, NumRows, Col, 0, ColCellsOut, Grid1),
+        NextCol is Col + 1,
+        apply_gravity_cols(Grid1, NumCols, NumRows, NextCol, GridOut)
+    ).
+
+%lista de pares 
+extract_col(_, _, NumRows, _, Row, []) :- Row >= NumRows, !.
+extract_col(Grid, NumCols, NumRows, Col, Row, [Idx-Cell|Rest]) :-
+    Idx is Row * NumCols + Col,
+    nth0(Idx, Grid, Cell),
+    NextRow is Row + 1,
+    extract_col(Grid, NumCols, NumRows, Col, NextRow, Rest).
+
+
+%separa valores vacios de los no vacios y los concatena con los vacios al principio
+/*gravity_col(ColCells, ColCellsOut) :-
+    pairs_values(ColCells, Cells),
+    pairs_keys(ColCells, Idxs),
+
+    include([C]>>(C = []), Cells, Empties),
+    exclude([C]>>(C = []), Cells, NonEmpties),
+
+	length(Empties, NumNew),
+	generar_colores_random(NumNew, NewPoints),
+	
+    append(NewPoints, NonEmpties, NewCells),
+
+    pairs_keys_values(ColCellsOut, Idxs, NewCells).*/
+
+gravity_col(ColCells, ColCellsOut) :-
+    pairs_values(ColCells, Cells),
+    pairs_keys(ColCells, Idxs),
+
+	findall([Color], (member(C, Cells), C\= [], C\=[-], C = [Color|_]), PuntosQueCaen),
+
+    % extrae solo los que NO son ni vacíos [] ni obstáculos [-]
+    %include([C]>>(C \= [], C \= [-]), Cells, PuntosQueCaen),
+    
+    % calculacuántos puntos nuevos necesitamos
+    include([C]>>(C = [-]), Cells, Obstaculos),
+    length(Cells, Total),
+    length(PuntosQueCaen, CantPuntos),
+    length(Obstaculos, CantObst),
+    NumNuevos is Total - CantPuntos - CantObst,
+    
+    generar_colores_random(NumNuevos, Nuevos),
+    append(Nuevos, PuntosQueCaen, TodosLosPuntos),
+    
+    % 3. Reconstruimos la columna respetando los obstáculos
+    reconstruir_columna(Cells, TodosLosPuntos, NewCells),
+    
+    pairs_keys_values(ColCellsOut, Idxs, NewCells).
+
+% Si la celda original era un obstáculo, se queda
+% Si no, se pone el siguiente punto de la lista
+reconstruir_columna([], _, []).
+
+%logica con osbtaculo
+reconstruir_columna([[-] | RestoOriginal], Puntos, [ [-] | RestoResultado]) :-
+    !, reconstruir_columna(RestoOriginal, Puntos, RestoResultado).
+
+%logica con ela agua
+reconstruir_columna([Original | RestoOriginal], [[Color | _]|RestoPuntos], [ [Color, ~] | RestoResultado]) :-
+	member(~, Original), !,
+    reconstruir_columna(RestoOriginal, RestoPuntos, RestoResultado).
+
+%logica sin nd
+reconstruir_columna([_ | RestoOriginal], [Punto | RestoPuntos], [Punto | RestoResultado]) :-
+	reconstruir_columna(RestoOriginal, RestoPuntos, RestoResultado).
+
+
+generar_colores_random(0, []):- !.
+generar_colores_random(N, [Color|Rest]) :-
+	N > 0,
+	random_member(Color, [[r], [g], [c], [y], [p]]),
+	N1 is N - 1,
+	generar_colores_random(N1, Rest).
+
+set_col(Grid, _, _, _, _, [], Grid) :- !.
+set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
+    Row < NumRows,
+    Idx is Row * NumCols + Col,
+    replace(Grid, Idx, Cell, Grid1),
+    NextRow is Row + 1,
+    set_col(Grid1, NumCols, NumRows, Col, NextRow, Rest, GridOut).
