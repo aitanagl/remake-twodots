@@ -1,95 +1,37 @@
-:- module(proylcc,
-	[  
-		connect/4
-	]).
+:- module(proylcc, [ connect/4 ]).
+:- use_module(library(lists)).
 
-:-use_module(library(lists)).
+%% connect(+Grid, +NumOfColumns, +Path, -Effects)
+connect(Grid, NumOfColumns, Path, [
+    effect(Grid1, [achieved(Achieved)]),
+    effect(Grid2, [gravity])
+]) :-
+    path_color(Grid, Path, Color),
+    remove_path(Grid, Path, Grid0),
+    expand_water(Grid0, NumOfColumns, Path, Grid1),
+    count_achieved(Grid, Grid1, Color, Achieved),
+    apply_gravity(Grid1, NumOfColumns, Grid2).
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-% connect(+Grid, +NumOfColumns, +Path, -Effects)
-%
-% donde Effects es una lista de effect(ResultingGrid, AuxiliaryInfo) 
-% donde AuxiliaryInfo es una lista de información adicional que se quiera devolver 
-% para la UI (por ejemplo, los objetivos cumplidos, o qué celdas se vieron afectadas, etc).
+%% Obtiene el color del path (todos los elementos tienen el mismo color)
+path_color(Grid, [Idx|_], Color) :-
+    nth0(Idx, Grid, Cell),
+    Cell = [Color|_].
 
-connect(
-	[
-		[-], [r], [c], [p], [-], [-], [-], [-],	
-		[c], [y], [g], [p], [r], [-], [-], [-],	
-		[r], [r], [g], [y], [r], [g], [-], [-],	
-		[y], [c], [-], [y], [c], [g], [g], [-],	
-		[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-		[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-		[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-		[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-		[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-	], 8, [21, 29, 30],
-	[
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [y], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [y], [r], [~], [-], [-],	
-			[y], [c], [-], [y], [c], [~], [~], [-],	
-			[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-			[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-			[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-		], [			
-			achieved([[g, 3], [~, 3]])
-			% o dejar libre qué info auxiliar para la UI se devuelve.			
-		]),
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [y], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [y], [r], [r, ~], [-], [-],	
-			[y], [c], [-], [y], [c], [c, ~], [r, ~], [-],	
-			[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-			[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-			[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-		], [gravity])
-	]
-).
+%% Elimina las celdas del path de la grilla (las pone en [])
+remove_path(Grid, [], Grid).
+remove_path(Grid, [Idx|Rest], Result) :-
+    nth0(Idx, Grid, Cell),
+    Cell = [_|Tail],
+    replace(Grid, Idx, Tail, Grid1),
+    remove_path(Grid1, Rest, Result).
 
-connect(
-	[
-		[-], [r], [c], [p], [-], [-], [-], [-],	
-		[c], [y], [g], [p], [r], [-], [-], [-],	
-		[r], [r], [g], [y], [r], [g], [-], [-],	
-		[y], [c], [-], [y], [c], [g], [g], [-],	
-		[y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-		[c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-		[c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-		[c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-		[-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-	], 8, [57, 58, 66, 65, 57],
-	[
-		effect([
-			[-], [r], [c], [p], [-], [-], [-], [-],	
-			[c], [], [g], [p], [r], [-], [-], [-],	
-			[r], [r], [g], [], [r], [g], [-], [-],	
-			[~], [c], [-], [], [c], [g], [g], [-],	
-			[~], [c, ~], [-], [g], [c, ~], [~], [c, ~], [c],	
-			[c, ~], [c, ~], [-], [g, ~], [c, ~], [~], [c, ~], [-],	
-			[c, ~], [~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [~], [~], [~], [~], [-], [-], [-],	
-			[-], [~], [~], [~], [-], [-], [-], [-]
-		], [			
-			achieved([[y, 15], [~, 2]])			
-		]),		
-		effect([
-			[-], [r], [p], [c], [-], [-], [-], [-],	
-			[g], [g], [p], [c], [p], [-], [-], [-],	
-			[g], [g], [g], [r], [r], [r], [-], [-],	
-			[c, ~], [p], [-], [r], [r], [y], [g], [-],	
-			[r, ~], [r, ~], [-], [p], [c, ~], [g, ~], [c, ~], [c],	
-			[c, ~], [r, ~], [-], [p, ~], [c, ~], [g, ~], [c, ~], [-],	
-			[c, ~], [c,~], [c, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-			[c, ~], [c,~], [g,~], [g, ~], [c, ~], [-], [-], [-],	
-			[-], [c,~], [g, ~], [g, ~], [-], [-], [-], [-]
-		], [gravity])
-	]
-).
+%% Reemplaza el elemento en posición Idx por NewVal
+replace([_|T], 0, NewVal, [NewVal|T]).
+replace([H|T], Idx, NewVal, [H|T2]) :-
+    Idx > 0,
+    Idx1 is Idx - 1,
+    replace(T, Idx1, NewVal, T2).
+
+expand_water(Grid, _, _, Grid).
+count_achieved(_, _, _, []).
+apply_gravity(Grid, _, Grid).
