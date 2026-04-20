@@ -8,16 +8,21 @@ connect(Grid, NumOfColumns, Path, [
     effect(Grid2, [gravity])
 ]) :-
     path_color(Grid, Path, Color),
-	(es_figura_cerrada(Path)->
-		eliminar_color_completo(Grid, Color, Grid0)
-	;
-		remove_path(Grid, Path, Grid0)
-	),
+    (es_figura_cerrada(Path) ->
+        eliminar_color_completo(Grid, Color, Grid0a),
+        (length(Path, Longitud), Longitud >= 9 ->
+            indices_interiores(Path, NumOfColumns, Interiores),
+            convertir_a_bombas(Grid0a, Interiores, Grid0)
+        ;
+            Grid0 = Grid0a
+        )
+    ;
+        remove_path(Grid, Path, Grid0)
+    ),
     expand_water(Grid0, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
     apply_gravity(Grid1, NumOfColumns, GridGravedad),
-	generar_nuevos_puntos(GridGravedad, Grid2).
-
+    generar_nuevos_puntos(GridGravedad, Grid2).
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
     nth0(Idx, Grid, Cell),
@@ -59,12 +64,58 @@ generar_nuevos_puntos([Celda|RestoGrid], [Celda|RestoNuevaGrid]):-
 	Celda \= [],
 	Celda \= [~],
 	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
+
 es_figura_cerrada(Path):-
 	length(Path, Longitud),
 	Longitud>=5, 
 	Path=[Inicio|Resto],
 	last(Resto,Fin),
 	Inicio=Fin. 
+
+
+genera_bomba(Grid, Path, NumOfColumns, NuevaGrid) :-
+    es_figura_cerrada(Path),
+    length(Path, Longitud),
+    Longitud >= 9,
+    indices_interiores(Path, NumOfColumns, Interiores),
+    convertir_a_bombas(Grid, Interiores, NuevaGrid).
+
+convertir_a_bombas(Grid, [], Grid).
+convertir_a_bombas(Grid, [Idx|Rest], Result) :-
+    nth0(Idx, Grid, Celda),
+    Celda \= [-],        % no convertir obstáculos
+    Celda \= [],         % no convertir vacíos
+    celda_a_bomba(Celda, CeldaBomba),
+    replace(Grid, Idx, CeldaBomba, Grid1),
+    convertir_a_bombas(Grid1, Rest, Result).
+convertir_a_bombas(Grid, [_|Rest], Result) :-
+    convertir_a_bombas(Grid, Rest, Result).
+
+celda_a_bomba([_], [bomba]).
+celda_a_bomba([_, ~], [bomba, ~]).
+    
+%% indices_interiores(+Path, +NumOfColumns, -Interiores)
+indices_interiores(Path, NumOfColumns, Interiores) :-
+    maplist(idx_a_fila_col(NumOfColumns), Path, FilasCols),
+    maplist([FC, F]>>(FC = f(F,_)), FilasCols, Filas),
+    maplist([FC, C]>>(FC = f(_,C)), FilasCols, Cols),
+    min_list(Filas, FilaMin),
+    max_list(Filas, FilaMax),
+    min_list(Cols, ColMin),
+    max_list(Cols, ColMax),
+    findall(Idx,
+        (
+            between(FilaMin, FilaMax, F),
+            between(ColMin, ColMax, C),
+            Idx is F * NumOfColumns + C,
+            \+ member(Idx, Path)
+        ),
+        Interiores).
+
+idx_a_fila_col(NumOfColumns, Idx, f(Fila, Col)) :-
+    Fila is Idx // NumOfColumns,
+    Col is Idx mod NumOfColumns.    
+
 %% eliminar_color_completo(+Grid, +Color, -NuevaGrid)
 % Caso base: Si terminamos de recorrer la grilla, devolvemos la lista vacía.
 eliminar_color_completo([], _, []).
