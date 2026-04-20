@@ -65,23 +65,19 @@ es_figura_cerrada(Path):-
 	Path=[Inicio|Resto],
 	last(Resto,Fin),
 	Inicio=Fin. 
-%% eliminar_color_completo(+Grid, +Color, -NuevaGrid)
-% Caso base: Si terminamos de recorrer la grilla, devolvemos la lista vacía.
+%% eliminar_color_completo(+Grid, +ColorTarget, -NuevaGrid)
 eliminar_color_completo([], _, []).
 
-% Caso 1: La celda tiene EXACTAMENTE el color que queremos eliminar (y nada de agua).
-% La transformamos en un hueco vacío [].
-eliminar_color_completo([ [Color] | RestoGrid ], Color, [ [] | RestoNuevaGrid ]) :-
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+% Caso 1: Encontramos EXACTAMENTE el color que buscamos.
+eliminar_color_completo([ [ColorTarget] | RestoGrid ], ColorTarget, [ [] | RestoNuevaGrid ]) :-
+    !, % El corte (!) evita que Prolog intente saltar al Caso 3 por error
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 2: La celda tiene el color que queremos eliminar, PERO además tiene agua [~].
-% Quitamos el color pero dejamos el agua [~] intacta.
-eliminar_color_completo([ [Color, ~] | RestoGrid ], Color, [ [~] | RestoNuevaGrid ]) :-
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).
+% Caso 2: Encontramos el color que buscamos, pero sobre agua.
+eliminar_color_completo([ [ColorTarget, ~] | RestoGrid ], ColorTarget, [ [~] | RestoNuevaGrid ]) :-
+    !, 
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 3: La celda tiene cualquier otra cosa (otro color, obstáculo, ya estaba vacía, etc).
-% La dejamos exactamente igual y seguimos buscando.
-eliminar_color_completo([ Celda | RestoGrid ], Color, [ Celda | RestoNuevaGrid ]) :-
-    Celda \= [Color],
-    Celda \= [Color, ~],
-    eliminar_color_completo(RestoGrid, Color, RestoNuevaGrid).	
+% Caso 3: Es cualquier otra cosa (otro color, obstáculo, vacío). Pasa de largo.
+eliminar_color_completo([ Celda | RestoGrid ], ColorTarget, [ Celda | RestoNuevaGrid ]) :-
+    eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
