@@ -45,9 +45,32 @@ replace([H|T], Idx, NewVal, [H|T2]) :-
     replace(T, Idx1, NewVal, T2).
 
 expand_water(Grid, _, _, Grid).
-count_achieved(_, _, _, []).
+
+count_achieved(Grid, Grid1, Color, Achieved) :-
+    contar_diferencias(Grid, Grid1, Color, CantColor),
+    contar_diferencias(Grid, Grid1, ~, CantAgua),
+
+findall([C, N], ( 
+    (C = Color, N = CantColor, N>0);
+    (C = ~, N = CantAgua, N>0)), 
+    Achieved).
+
+contar_diferencias([], [], _, 0).
+contar_diferencias(Grid, Grid1, Elem, Dif):-
+    contar_en_grilla(Grid, Elem, Cant),
+    contar_en_grilla(Grid1, Elem, Cant1),
+    Dif is Cant - Cant1.
+
+contar_en_grilla(Grid, Elem, Res):-
+    findall(1,                      %hace una lista de 1s y 
+        (member(Celda, Grid),       %luego calcula el length
+        member(Elem, Celda)),       %para saber cant de elem
+        Lista),
+    length(Lista, Res).
+
 
 generar_nuevos_puntos([],[]).
+
 
 %generar color al azar y lo ponemos en la nueva celda
 generar_nuevos_puntos([[]| RestoGrid], [[NuevoColor]| RestoNuevaGrid]) :-
@@ -177,7 +200,7 @@ gravity_col(ColCells, ColCellsOut) :-
         member(Color, [r, g, c, y, p]) 
     ), PuntosQueCaen),
     
-    % Calculamos cuántos puntos nuevos necesitamos
+    %clacula cuántos puntos nuevos necesitamos
     include([C]>>(C = [-]), Cells, Obstaculos),
     length(Cells, Total),
     length(PuntosQueCaen, CantPuntos),
