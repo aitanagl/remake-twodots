@@ -65,20 +65,17 @@ es_figura_cerrada(Path):-
 	Path=[Inicio|Resto],
 	last(Resto,Fin),
 	Inicio=Fin. 
-%% eliminar_color_completo(+Grid, +ColorTarget, -NuevaGrid)
 eliminar_color_completo([], _, []).
 
-% Caso 1: Encontramos EXACTAMENTE el color que buscamos.
 eliminar_color_completo([ [ColorTarget] | RestoGrid ], ColorTarget, [ [] | RestoNuevaGrid ]) :-
-    !, % El corte (!) evita que Prolog intente saltar al Caso 3 por error
+    !,
     eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 2: Encontramos el color que buscamos, pero sobre agua.
+
 eliminar_color_completo([ [ColorTarget, ~] | RestoGrid ], ColorTarget, [ [~] | RestoNuevaGrid ]) :-
     !, 
     eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
-% Caso 3: Es cualquier otra cosa (otro color, obstáculo, vacío). Pasa de largo.
 eliminar_color_completo([ Celda | RestoGrid ], ColorTarget, [ Celda | RestoNuevaGrid ]) :-
     eliminar_color_completo(RestoGrid, ColorTarget, RestoNuevaGrid).
 
@@ -114,32 +111,20 @@ extract_col(Grid, NumCols, NumRows, Col, Row, [Idx-Cell|Rest]) :-
     NextRow is Row + 1,
     extract_col(Grid, NumCols, NumRows, Col, NextRow, Rest).
 
-
-%separa valores vacios de los no vacios y los concatena con los vacios al principio
-/*gravity_col(ColCells, ColCellsOut) :-
-    pairs_values(ColCells, Cells),
-    pairs_keys(ColCells, Idxs),
-
-    include([C]>>(C = []), Cells, Empties),
-    exclude([C]>>(C = []), Cells, NonEmpties),
-
-	length(Empties, NumNew),
-	generar_colores_random(NumNew, NewPoints),
-	
-    append(NewPoints, NonEmpties, NewCells),
-
-    pairs_keys_values(ColCellsOut, Idxs, NewCells).*/
-
 gravity_col(ColCells, ColCellsOut) :-
     pairs_values(ColCells, Cells),
     pairs_keys(ColCells, Idxs),
 
-	findall([Color], (member(C, Cells), C\= [], C\=[-], C = [Color|_]), PuntosQueCaen),
-
-    % extrae solo los que NO son ni vacíos [] ni obstáculos [-]
-    %include([C]>>(C \= [], C \= [-]), Cells, PuntosQueCaen),
+  
+    findall([Color], (
+        member(C, Cells), 
+        C \= [], 
+        C \= [-], 
+        C = [Color|_], 
+        member(Color, [r, g, c, y, p]) 
+    ), PuntosQueCaen),
     
-    % calculacuántos puntos nuevos necesitamos
+    % Calculamos cuántos puntos nuevos necesitamos
     include([C]>>(C = [-]), Cells, Obstaculos),
     length(Cells, Total),
     length(PuntosQueCaen, CantPuntos),
@@ -149,13 +134,10 @@ gravity_col(ColCells, ColCellsOut) :-
     generar_colores_random(NumNuevos, Nuevos),
     append(Nuevos, PuntosQueCaen, TodosLosPuntos),
     
-    % 3. Reconstruimos la columna respetando los obstáculos
     reconstruir_columna(Cells, TodosLosPuntos, NewCells),
     
     pairs_keys_values(ColCellsOut, Idxs, NewCells).
 
-% Si la celda original era un obstáculo, se queda
-% Si no, se pone el siguiente punto de la lista
 reconstruir_columna([], _, []).
 
 %logica con osbtaculo
