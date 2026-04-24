@@ -15,29 +15,32 @@ function Game() {
   const [objectives, setObjectives] = useState<Objectives>({});
   const [path, setPath] = useState<number[]>([]);
   const [waiting, setWaiting] = useState(false);
+  const [levelId, setLevelId] = useState<number | null>(null);
 
   const { grid: historyGrid, objectives: historyObjectives } = useHistory({ grid: grid!, objectives, waiting });
 
   useEffect(() => {
-    // This is executed just once, after the first render.
     connectToPenginesServer();
   }, []);
 
   async function connectToPenginesServer() {
-    setPengine(await PengineClient.create()); // Await until the server is initialized
+    setPengine(await PengineClient.create());
   }
 
   useEffect(() => {
-    if (pengine) {
-      // This is executed after pengine was set.
+    if (pengine && levelId !== null) {
       initGame();
     }
-  }, [pengine]);
-
+  }, [pengine, levelId]);
 
   async function initGame() {
-    const queryS = 'init(Grid, NumOfColumns, Goals, Moves)';
+    const queryS = `level(nivel${levelId}, Grid, NumOfColumns, Goals, Moves)`;
     const response = await pengine!.query(queryS);
+    if (!response) {
+      console.log("Nivel no encontrado");
+      setLevelId(null);
+      return;
+    }
     setGrid(response['Grid']);
     setNumOfColumns(response['NumOfColumns']);
     setMoves(response['Moves']);
@@ -48,38 +51,13 @@ function Game() {
     setObjectives(objectives);
   }
 
-  /**
-   * Called while the user is drawing a path in the grid, each time the path changes.
-   */
   function onPathChange(newPath: number[]) {
-    // No effect if waiting.
-    if (waiting) {
-      return;
-    }
+    if (waiting) return;
     setPath(newPath);
     console.log(JSON.stringify(newPath));
   }
 
-  /**
-   * Called when the user finished drawing a path in the grid.
-   */
   async function onPathDone() {
-    /*
-    Build Prolog query, which will be like:
-    connect([
-            [-], [r], [c], [p], [-], [-], [-], [-],	
-            [c], [y], [g], [p], [r], [-], [-], [-],	
-            [r], [r], [g], [y], [r], [g], [-], [-],	
-            [y], [c], [-], [y], [c], [g], [g], [-],	
-            [y, ~], [c, ~], [-], [g], [c, ~], [y, ~], [c, ~], [c],	
-            [c, ~], [c, ~], [-], [g, ~], [c, ~], [y, ~], [c, ~], [-],	
-            [c, ~], [y, ~], [g, ~], [g, ~], [c, ~], [c, ~], [-], [-],	
-            [c, ~], [y, ~], [y, ~], [y, ~], [y, ~], [-], [-], [-],	
-            [-], [y, ~], [y, ~], [y], [-], [-], [-], [-]
-            ], 8, [21, 29, 30],
-          RGrids
-        ).
-    */
     const gridS = JSON.stringify(grid).replaceAll('"', '');
     const pathS = JSON.stringify(path);
     const queryS = "connect(" + gridS + "," + numOfColumns + "," + pathS + ", Effects)";
@@ -90,15 +68,11 @@ function Game() {
       setMoves(moves! - 1);
       animateEffects(response['Effects']);
     } else {
-      console.log("Prolog query failed")
+      console.log("Prolog query failed");
       setWaiting(false);
     }
   }
 
-  /**
-   * Displays each grid of the sequence as the current grid in 1sec intervals, and considers the other effect information.
-   * @param effects The list of effects to be animated.
-   */
   async function animateEffects(effects: EffectTerm[]) {
     for (let i = 0; i < effects.length; i++) {
       applyEffect(effects[i]);
@@ -119,9 +93,7 @@ function Game() {
           setObjectives(prev => {
             const newObjectives = { ...prev };
             args[0].forEach(([block, value]: [CellContent, number]) => {
-              if (newObjectives[block] === undefined) {
-                return;
-              }
+              if (newObjectives[block] === undefined) return;
               newObjectives[block] = Math.max(newObjectives[block]! - value, 0);
             });
             return newObjectives;
@@ -133,24 +105,31 @@ function Game() {
     });
   }
 
-  // Don't display anything until the Prolog server is ready (alternatively render a loading UI).
-  if (!pengine) {
-    return null;
+  if (!pengine) return null;
+
+  if (levelId === null) {
+    return (
+      <div className={styles.game}>
+        <h2>Seleccioná un nivel</h2>
+        <div>
+          <button onClick={() => setLevelId(1)}>Nivel 1</button>
+          <button onClick={() => setLevelId(2)}>Nivel 2</button>
+          <button onClick={() => setLevelId(3)}>Nivel 3</button>
+        </div>
+      </div>
+    );
   }
 
-  if (grid === null) {
-    return null;
-  }
+  if (grid === null) return null;
 
   return (
     <div className={styles.game}>
       <div className={styles.header}>
-        <div>
-          {`Moves ${moves}`}
-        </div>
+        <div>{`Moves ${moves}`}</div>
         <div>
           {Object.entries(historyObjectives ?? objectives).map(([key, value]) => `${key} ${value}`).join(' | ')}
         </div>
+        <button onClick={() => { setLevelId(null); setGrid(null); }}>Volver</button>
       </div>
       <Board
         grid={historyGrid ?? grid}

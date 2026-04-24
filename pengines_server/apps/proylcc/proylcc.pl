@@ -10,20 +10,21 @@ connect(Grid, NumOfColumns, Path, [
 ]) :-
     path_color(Grid, Path, Color),
     (es_figura_cerrada(Path) ->
-        eliminar_color_completo(Grid, Color, Grid0a),
+        eliminar_color_completo(Grid, Color, GridSinColor),
         (length(Path, Longitud), Longitud >= 9 ->
             indices_interiores(Path, NumOfColumns, Interiores),
-            convertir_a_bombas(Grid0a, Interiores, Grid0)
+            convertir_a_bombas(GridSinColor, Interiores, GridEliminado)
         ;
-            Grid0 = Grid0a
+            GridEliminado = GridSinColor
         )
     ;
-        remove_path(Grid, Path, Grid0)
+        remove_path(Grid, Path, GridEliminado)
     ),
-    expand_water(Grid0, NumOfColumns, Path, Grid1),
+    expand_water(GridEliminado, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
     apply_gravity(Grid1, NumOfColumns, GridGravedad),
     generar_nuevos_puntos(GridGravedad, Grid2).
+
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
     nth0(Idx, Grid, Cell),
@@ -44,7 +45,19 @@ replace([H|T], Idx, NewVal, [H|T2]) :-
     Idx1 is Idx - 1,
     replace(T, Idx1, NewVal, T2).
 
-expand_water(Grid, _, _, Grid).
+expand_water(Grid, _, [], Grid).
+
+expand_water(Grid0, NumOfColumns, [Idx|Rest], GridOut) :-
+    nth0(Idx, Grid0, Celda),
+    agregar_agua(Celda, NuevaCelda),
+    replace(Grid0, Idx, NuevaCelda, Grid1),
+    expand_water(Grid1, NumOfColumns, Rest, GridOut).
+
+agregar_agua([Color], [Color, ~]).
+agregar_agua([Color, ~], [Color, ~]). % ya tenía agua
+agregar_agua([], []).                 % vacío queda vacío
+agregar_agua([-], [-]).               % obstáculo no cambia
+
 count_achieved(_, _, _, []).
 
 generar_nuevos_puntos([],[]).
