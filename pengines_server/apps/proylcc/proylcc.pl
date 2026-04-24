@@ -91,12 +91,11 @@ generar_nuevos_puntos([Celda|RestoGrid], [Celda|RestoNuevaGrid]):-
 	Celda \= [~],
 	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
 
-es_figura_cerrada(Path):-
-	length(Path, Longitud),
-	Longitud>=5, 
-	Path=[Inicio|Resto],
-	last(Resto,Fin),
-	Inicio=Fin. 
+es_figura_cerrada(Path) :-
+    length(Path, Longitud),
+    Longitud >= 5,
+    append(CaminoPrevio, [Fin], Path),
+    member(Fin, CaminoPrevio).
 
 
 genera_bomba(Grid, Path, NumOfColumns, NuevaGrid) :-
