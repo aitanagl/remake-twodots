@@ -6,7 +6,8 @@
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
 connect(Grid, NumOfColumns, Path, [
     effect(Grid1, [achieved(Achieved)]),
-    effect(Grid2, [gravity])
+    effect(Grid2, [gravity]),
+    effect(Grid2, [status(Estado)])
 ]) :-
     path_color(Grid, Path, Color),
     (es_figura_cerrada(Path) ->
@@ -23,7 +24,8 @@ connect(Grid, NumOfColumns, Path, [
     expand_water(GridEliminado, NumOfColumns, Path, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved),
     apply_gravity(Grid1, NumOfColumns, GridGravedad),
-    generar_nuevos_puntos(GridGravedad, Grid2).
+    generar_nuevos_puntos(GridGravedad, Grid2),
+    (check_victory(Grid2) -> Estado = win; Estado = continue).
 
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
@@ -45,22 +47,33 @@ replace([H|T], Idx, NewVal, [H|T2]) :-
     Idx1 is Idx - 1,
     replace(T, Idx1, NewVal, T2).
 
-expand_water(Grid, _, [], Grid).
+expand_water(Grid, _, _, Grid).
 
-expand_water(Grid0, NumOfColumns, [Idx|Rest], GridOut) :-
-    nth0(Idx, Grid0, Celda),
-    agregar_agua(Celda, NuevaCelda),
-    replace(Grid0, Idx, NuevaCelda, Grid1),
-    expand_water(Grid1, NumOfColumns, Rest, GridOut).
+count_achieved(Grid, Grid1, Color, Achieved) :-
+    contar_diferencias(Grid, Grid1, Color, CantColor),
+    contar_diferencias(Grid, Grid1, ~, CantAgua),
 
-agregar_agua([Color], [Color, ~]).
-agregar_agua([Color, ~], [Color, ~]). % ya tenía agua
-agregar_agua([], []).                 % vacío queda vacío
-agregar_agua([-], [-]).               % obstáculo no cambia
+findall([C, N], ( 
+    (C = Color, N = CantColor, N>0);
+    (C = ~, N = CantAgua, N>0)), 
+    Achieved).
 
-count_achieved(_, _, _, []).
+contar_diferencias([], [], _, 0).
+contar_diferencias(Grid, Grid1, Elem, Dif):-
+    contar_en_grilla(Grid, Elem, Cant),
+    contar_en_grilla(Grid1, Elem, Cant1),
+    Dif is Cant - Cant1.
+
+contar_en_grilla(Grid, Elem, Res):-
+    findall(1,                      %hace una lista de 1s y 
+        (member(Celda, Grid),       %luego calcula el length
+        member(Elem, Celda)),       %para saber cant de elem
+        Lista),
+    length(Lista, Res).
+
 
 generar_nuevos_puntos([],[]).
+
 
 %generar color al azar y lo ponemos en la nueva celda
 generar_nuevos_puntos([[]| RestoGrid], [[NuevoColor]| RestoNuevaGrid]) :-
@@ -78,12 +91,11 @@ generar_nuevos_puntos([Celda|RestoGrid], [Celda|RestoNuevaGrid]):-
 	Celda \= [~],
 	generar_nuevos_puntos(RestoGrid, RestoNuevaGrid).
 
-es_figura_cerrada(Path):-
-	length(Path, Longitud),
-	Longitud>=5, 
-	Path=[Inicio|Resto],
-	last(Resto,Fin),
-	Inicio=Fin. 
+es_figura_cerrada(Path) :-
+    length(Path, Longitud),
+    Longitud >= 5,
+    append(CaminoPrevio, [Fin], Path),
+    member(Fin, CaminoPrevio).
 
 
 genera_bomba(Grid, Path, NumOfColumns, NuevaGrid) :-
@@ -190,7 +202,7 @@ gravity_col(ColCells, ColCellsOut) :-
         member(Color, [r, g, c, y, p]) 
     ), PuntosQueCaen),
     
-    % Calculamos cuántos puntos nuevos necesitamos
+    %clacula cuántos puntos nuevos necesitamos
     include([C]>>(C = [-]), Cells, Obstaculos),
     length(Cells, Total),
     length(PuntosQueCaen, CantPuntos),
@@ -234,3 +246,7 @@ set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
     replace(Grid, Idx, Cell, Grid1),
     NextRow is Row + 1,
     set_col(Grid1, NumCols, NumRows, Col, NextRow, Rest, GridOut).
+
+check_victory(Grid) :-
+    \+ (member(Celda, Grid), member(~, Celda), member(Color, [r, g, c, y, p])). 
+
