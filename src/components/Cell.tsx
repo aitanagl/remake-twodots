@@ -21,7 +21,11 @@ function Cell({ value, onMouseEnter, onMouseDown }: CellProps) {
                     onMouseEnter={onMouseEnter}
                     key={i}
                 >
-                    <div style={{ backgroundColor: colorToCss(cellContent) }} />
+                    
+                    <div 
+                    key={cellContent}
+                    style={{ backgroundColor: colorToCss(cellContent) }} 
+                    />
                 </button>
             );
         }

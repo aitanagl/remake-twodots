@@ -3,6 +3,18 @@
     position: relative;
 }
 
+/* 1. Definimos la animación de caída */
+@keyframes fallDown {
+  0% {
+    transform: translateY(-500%);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .water {
     background-color: lightblue;
     position: absolute;
@@ -26,6 +38,7 @@
     display: flex;
 }
 
+/* 2. Le aplicamos la animación directamente al círculo */
 .color>div {
     cursor: pointer;
     border-radius: 50%;
@@ -33,4 +46,7 @@
     position: relative;
     overflow: visible;
     flex-grow: 1;
+    
+    
+    animation: fallDown 0.5s cubic-bezier(0.175, 0.46, 0.45, 0.94) forwards;
 }
