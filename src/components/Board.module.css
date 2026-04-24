@@ -7,6 +7,16 @@
     grid-template-columns: repeat(var(--num-columns), 30px);
     grid-template-rows: repeat(var(--num-rows), 30px);
 }
+/*
+.cells {
+    display: grid;
+    grid-template-columns: repeat(var(--num-columns), 1fr);
+    grid-template-rows: repeat(var(--num-rows), 1fr);
+
+    width: 70vmin;
+    height: 70vmin;
+}
+*/
 
 .horizontalConnectors {
     position: absolute;
