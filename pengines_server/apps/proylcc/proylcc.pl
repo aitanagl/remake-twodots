@@ -118,7 +118,52 @@ convertir_a_bombas(Grid, [_|Rest], Result) :-
 
 celda_a_bomba([_], [bomba]).
 celda_a_bomba([_, ~], [bomba, ~]).
-    
+
+contiene_bomba(Celda) :-
+    member(bomba, Celda).
+
+vecinos(NumOfColumns, Idx, IdxCentro) :-
+    idx_a_fila_col(NumOfColumns, Idx, f(FilaP, ColP)),
+    idx_a_fila_col(NumOfColumns, IdxCentro, f(FilaB, ColB)),
+    DifFila is abs(FilaP - FilaB),
+    DifFila <= 1,
+    DifCol is abs(ColP - ColB),
+    DifCol <= 1.
+
+path_radio_bomba(Grid, NumOfColumns, IdxCentro, PathRadio) :-
+    findall(Idx,
+        (nth0(Idx, Grid, _),
+        vecinos(NumOfColumns, Idx, IdxCentro)
+    ),
+    PathRadio   ).
+
+hallar_todos_los_indices_con_bombas(Grid, Bombas) :-
+    findall(Idx,
+        (
+            nth0(Idx, Grid, Celda),
+            contiene_bomba(Celda)
+        ),
+        Bombas).
+
+paths_bombas(Grid, NumCols, Paths) :-
+    hallar_todos_los_indices_con_bombas(Grid, Bombas),
+    findall(Path,
+        (
+            member(IdxB, Bombas),
+            path_radio_bomba(Grid, NumCols, IdxB, Path)
+        ),
+        Paths).
+
+explotar_bombas(Grid, NumCols, GridFinal) :-
+    hallar_todos_los_indices_con_bombas(Grid, Bombas),
+    explotar_lista_bombas(Grid, NumCols, Bombas, GridFinal).
+
+explotar_lista_bombas(Grid, _, [], Grid).
+explotar_lista_bombas(Grid, NumCols, [Idx|Rest], GridFinal) :-
+    path_radio_bomba(Grid, NumCols, Idx, Radio),
+    remove_path(Grid, Radio, Grid1),
+    explotar_lista_bombas(Grid1, NumCols, Rest, GridFinal).
+
 %% indices_interiores(+Path, +NumOfColumns, -Interiores)
 indices_interiores(Path, NumOfColumns, Interiores) :-
     maplist(idx_a_fila_col(NumOfColumns), Path, FilasCols),
