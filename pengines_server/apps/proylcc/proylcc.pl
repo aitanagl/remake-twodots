@@ -5,10 +5,12 @@
 
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
+%% connect(+Grid, +NumOfColumns, +Path, -Effects)
 connect(Grid, NumOfColumns, Path, Effects) :-
     path_color(Grid, Path, Color),
     (es_figura_cerrada(Path) ->
         eliminar_color_completo(Grid, Color, GridSinColor),
+        findall(Idx, (nth0(Idx, Grid, Celda), Celda = [Color|_]), PuntosEliminados),
         (length(Path, Longitud), Longitud >= 9 ->
             indices_interiores(Path, NumOfColumns, Interiores),
             convertir_a_bombas(GridSinColor, Interiores, GridEliminado)
@@ -16,9 +18,11 @@ connect(Grid, NumOfColumns, Path, Effects) :-
             GridEliminado = GridSinColor
         )
     ;
-        remove_path(Grid, Path, GridEliminado)
+        remove_path(Grid, Path, GridEliminado),
+        % 👇 ¡ESTA ES LA LÍNEA QUE FALTABA! 👇
+        PuntosEliminados = Path 
     ),
-    expand_water(GridEliminado, NumOfColumns, Path, Grid1),
+    expand_water(GridEliminado, NumOfColumns, PuntosEliminados, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved1),
     
     % --- PRIMERA GRAVEDAD (Caen las bombas) ---
@@ -79,7 +83,6 @@ replace([H|T], Idx, NewVal, [H|T2]) :-
     Idx1 is Idx - 1,
     replace(T, Idx1, NewVal, T2).
 
-expand_water(Grid, _, _, Grid).
 
 count_achieved(Grid, Grid1, Color, Achieved) :-
     contar_diferencias(Grid, Grid1, Color, CantColor),
@@ -369,3 +372,66 @@ count_achieved_bombas(GridAnterior, GridNueva, Achieved) :-
             contar_diferencias(GridAnterior, GridNueva, Color, Dif),
             Dif > 0
         ), Achieved).
+%% --- LÓGICA DE EXPANSIÓN DE AGUA ---
+
+%% expand_water(+Grid, +NumCols, +PuntosEliminados, -GridOut)
+expand_water(Grid, NumCols, PuntosEliminados, GridOut) :-
+    % 1. Encontrar los "Puntos Cero" (los eliminados que tocan agua directamente)
+    findall(Idx, 
+        (member(Idx, PuntosEliminados), toca_agua_individual(Grid, NumCols, Idx)), 
+        Semillas),
+        
+    % 2. Si hay semillas, iniciamos la reacción en cadena (Flood Fill)
+    ( Semillas \= [] ->
+        contagiar_agua(Semillas, NumCols, PuntosEliminados, [], PuntosAMojar),
+        llenar_con_agua(Grid, PuntosAMojar, GridOut)
+    ;
+        GridOut = Grid
+    ).
+
+% Algoritmo recursivo de contagio (Flood Fill)
+% contagiar_agua(+Frontera, +NumCols, +Validos, +MojadosAcumulados, -ResultadoFinal)
+contagiar_agua([], _, _, Mojados, Mojados).
+contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
+    member(Actual, Mojados), !, % Si ya lo mojamos antes, lo salteamos
+    contagiar_agua(Resto, NumCols, Validos, Mojados, Resultado).
+
+contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
+    % Buscamos vecinos de este punto que TAMBIÉN vayan a ser eliminados
+    findall(Vecino, (
+        adyacente_valido(Actual, NumCols, Vecino),
+        member(Vecino, Validos),
+        \+ member(Vecino, Mojados) % Que no esté mojado ya
+    ), NuevosVecinos),
+    
+    % Agregamos los nuevos vecinos a la cola de expansión
+    append(Resto, NuevosVecinos, NuevaFrontera),
+    contagiar_agua(NuevaFrontera, NumCols, Validos, [Actual|Mojados], Resultado).
+
+% Verifica si un punto ESPECÍFICO toca agua en el tablero original
+toca_agua_individual(Grid, NumCols, Idx) :-
+    (nth0(Idx, Grid, Celda), member(~, Celda))
+    ;
+    (adyacente_valido(Idx, NumCols, Ady), nth0(Ady, Grid, AdyCelda), member(~, AdyCelda)).
+
+% Calcula los índices de los 4 vecinos
+adyacente_valido(Idx, NumCols, Ady) :-
+    Col is Idx mod NumCols, Col > 0, Ady is Idx - 1. 
+adyacente_valido(Idx, NumCols, Ady) :-
+    Col is Idx mod NumCols, Col < NumCols - 1, Ady is Idx + 1. 
+adyacente_valido(Idx, NumCols, Ady) :-
+    Ady is Idx - NumCols, Ady >= 0. 
+adyacente_valido(Idx, NumCols, Ady) :-
+    Ady is Idx + NumCols. 
+
+% Rellena las celdas afectadas con agua
+llenar_con_agua(Grid, [], Grid).
+llenar_con_agua(Grid, [Idx|Rest], GridOut) :-
+    nth0(Idx, Grid, Celda),
+    (   Celda = [-] -> CeldaNueva = [-]                 
+    ;   member(~, Celda) -> CeldaNueva = Celda          
+    ;   Celda = [] -> CeldaNueva = [~]                  
+    ;   append(Celda, [~], CeldaNueva)                  
+    ),
+    replace(Grid, Idx, CeldaNueva, Grid1),
+    llenar_con_agua(Grid1, Rest, GridOut).
