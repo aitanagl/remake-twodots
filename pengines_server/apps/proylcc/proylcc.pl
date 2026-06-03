@@ -4,11 +4,8 @@
 :- use_module(library(random)).
 
 %% connect(+Grid, +NumOfColumns, +Path, -Effects)
-connect(Grid, NumOfColumns, Path, [
-    effect(Grid1, [achieved(Achieved)]),
-    effect(Grid2, [gravity]),
-    effect(Grid2, [status(Estado)])
-]) :-
+%% connect(+Grid, +NumOfColumns, +Path, -Effects)
+connect(Grid, NumOfColumns, Path, Effects) :-
     path_color(Grid, Path, Color),
     (es_figura_cerrada(Path) ->
         eliminar_color_completo(Grid, Color, GridSinColor),
@@ -22,11 +19,46 @@ connect(Grid, NumOfColumns, Path, [
         remove_path(Grid, Path, GridEliminado)
     ),
     expand_water(GridEliminado, NumOfColumns, Path, Grid1),
-    count_achieved(Grid, Grid1, Color, Achieved),
-    apply_gravity(Grid1, NumOfColumns, GridGravedad),
-    generar_nuevos_puntos(GridGravedad, Grid2),
-    (check_victory(Grid2) -> Estado = win; Estado = continue).
+    count_achieved(Grid, Grid1, Color, Achieved1),
+    
+    % --- PRIMERA GRAVEDAD (Caen las bombas) ---
+    apply_gravity(Grid1, NumOfColumns, GridGravedad1),
+    generar_nuevos_puntos(GridGravedad1, Grid2),
 
+    % --- FASE DE EXPLOSIÓN ---
+    encontrar_bombas(Grid2, IndicesBombas),
+    ( IndicesBombas \= [] ->
+        numrows(Grid2, NumOfColumns, NumRows),
+        
+        % Calculamos el área 3x3 y destruimos
+        indices_a_destruir(IndicesBombas, NumOfColumns, NumRows, IndicesDestruir),
+        destruir_indices(Grid2, IndicesDestruir, Grid3),
+        
+        % Contamos cuántos puntos de colores se llevó la explosión
+        count_achieved_bombas(Grid2, Grid3, AchievedBombas),
+        
+        % --- SEGUNDA GRAVEDAD (Caen los restos) ---
+        apply_gravity(Grid3, NumOfColumns, GridGravedad2),
+        generar_nuevos_puntos(GridGravedad2, GridFinal),
+        (check_victory(GridFinal) -> Estado = win; Estado = continue),
+        
+        % Devolvemos una secuencia de 5 pasos para React
+        Effects = [
+            effect(Grid1, [achieved(Achieved1)]),
+            effect(Grid2, [gravity]),
+            effect(Grid3, [achieved(AchievedBombas)]), % Esto actualiza los objetivos extra
+            effect(GridFinal, [gravity]),
+            effect(GridFinal, [status(Estado)])
+        ]
+    ;
+        % Si no hay bombas, devolvemos la secuencia normal de 3 pasos
+        (check_victory(Grid2) -> Estado = win; Estado = continue),
+        Effects = [
+            effect(Grid1, [achieved(Achieved1)]),
+            effect(Grid2, [gravity]),
+            effect(Grid2, [status(Estado)])
+        ]
+    ).
 %% Obtiene el color del path (todos los elementos tienen el mismo color)
 path_color(Grid, [Idx|_], Color) :-
     nth0(Idx, Grid, Cell),
@@ -199,7 +231,7 @@ gravity_col(ColCells, ColCellsOut) :-
         C \= [], 
         C \= [-], 
         C = [Color|_], 
-        member(Color, [r, g, c, y, p]) 
+        member(Color, [r, g, c, y, p, bomba]) 
     ), PuntosQueCaen),
     
     %clacula cuántos puntos nuevos necesitamos
@@ -250,3 +282,45 @@ set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
 check_victory(Grid) :-
     \+ (member(Celda, Grid), member(~, Celda), member(Color, [r, g, c, y, p])). 
 
+%% --- LÓGICA DE BOMBAS ---
+
+% Busca todos los índices que contengan la palabra 'bomba'
+encontrar_bombas(Grid, Indices) :-
+    findall(Idx, (nth0(Idx, Grid, Celda), member(bomba, Celda)), Indices).
+
+% Calcula el área de 3x3 alrededor de cada bomba
+indices_a_destruir(IndicesBombas, NumOfColumns, NumRows, IndicesDestruir) :-
+    findall(Idx,
+        (   
+            member(BombaIdx, IndicesBombas),
+            BombaFila is BombaIdx // NumOfColumns,
+            BombaCol is BombaIdx mod NumOfColumns,
+            between(-1, 1, DF), % Desplazamiento en Filas (-1, 0, 1)
+            between(-1, 1, DC), % Desplazamiento en Columnas (-1, 0, 1)
+            Fila is BombaFila + DF,
+            Col is BombaCol + DC,
+            Fila >= 0, Fila < NumRows,    % Que no se salga del tablero por arriba/abajo
+            Col >= 0, Col < NumOfColumns, % Que no se salga por los costados
+            Idx is Fila * NumOfColumns + Col
+        ),
+        TodosIndices),
+    sort(TodosIndices, IndicesDestruir). % sort/2 elimina índices duplicados si dos bombas están juntas
+
+% Vacía las celdas afectadas
+destruir_indices(Grid, [], Grid).
+destruir_indices(Grid, [Idx|Rest], NuevaGrid) :-
+    nth0(Idx, Grid, Celda),
+    (   Celda = [-] -> CeldaDestruida = [-]           % Los obstáculos no se rompen
+    ;   member(~, Celda) -> CeldaDestruida = [~]      % El agua se queda (o puedes poner [] si quieres que el agua se evapore)
+    ;   CeldaDestruida = []                           % El resto se vuelve celda vacía
+    ),
+    replace(Grid, Idx, CeldaDestruida, Grid1),
+    destruir_indices(Grid1, Rest, NuevaGrid).
+
+% Cuenta los colores que destruyó la bomba para sumarlos a los objetivos
+count_achieved_bombas(GridAnterior, GridNueva, Achieved) :-
+    findall([Color, Dif],
+        (   member(Color, [r, g, c, y, p, ~]),
+            contar_diferencias(GridAnterior, GridNueva, Color, Dif),
+            Dif > 0
+        ), Achieved).
