@@ -14,20 +14,25 @@ function Cell({ value, onMouseEnter, onMouseDown }: CellProps) {
         switch (cellContent) {
             case "~": return <div className={styles.water} key={i} />;
             case "-": return <div className={styles.empty} key={i} />;
-            default: return (
+            default: {
+                const esBomba = cellContent === "bomba";
+
+                return (
                 <button
                     className={styles.color}
                     onMouseDown={onMouseDown}
                     onMouseEnter={onMouseEnter}
                     key={i}
+                    data-item={esBomba ? "bomba" : "normal"}
                 >
                     
                     <div 
-                    key={cellContent}
-                    style={{ backgroundColor: colorToCss(cellContent) }} 
+                        key={cellContent}
+                        style={esBomba ? {} : { backgroundColor: colorToCss(cellContent) }} 
                     />
-                </button>
-            );
+                    </button>
+                );
+            }
         }
     });
 

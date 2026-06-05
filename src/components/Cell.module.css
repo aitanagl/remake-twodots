@@ -22,7 +22,40 @@
   100% {
     transform: scale(0.5); 
     opacity: 0;
-    filter: opacity(0);
+  }
+}
+
+@keyframes pumpAndExplode {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.25);
+    filter: brightness(1.2) drop-shadow(0 0 8px #ff4444); 
+  }
+  65% {
+    transform: scale(0.85);
+    filter: brightness(1.4) drop-shadow(0 0 12px #ff1111);
+  }
+  75% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1) drop-shadow(0 0 2px rgba(255, 50, 50, 0.6));
+  }
+  50% {
+    transform: scale(1.05);
+    filter: brightness(1.25) drop-shadow(0 0 8px rgba(255, 0, 0, 0.9));
   }
 }
 
@@ -58,13 +91,24 @@
     overflow: visible;
     flex-grow: 1;
     
-    will-change: transform, opacity;
-    
+    will-change: transform, opacity, filter;
+
     animation: fallDown 0.45s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-    
     animation-delay: -0.01s;
 }
 
-.cellDisappearing > div {
-    animation: fadePopOut 0.20s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+.color[data-item="bomba"] > div {
+    background: radial-gradient(circle at 35% 35%, #555, #111);
+    border: 2px solid #ff4444;
+    
+    animation: pulseGlow 1.3s ease-in-out infinite;
+}
+
+.cellDisappearing .color > div {
+    animation: fadePopOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+.cellBombExploding .color > div {
+    animation: pumpAndExplode 0.45s ease-in-out forwards !important;
+    transform-origin: center; 
 }
