@@ -160,9 +160,9 @@ vecinos(NumOfColumns, Idx, IdxCentro) :-
     idx_a_fila_col(NumOfColumns, Idx, f(FilaP, ColP)),
     idx_a_fila_col(NumOfColumns, IdxCentro, f(FilaB, ColB)),
     DifFila is abs(FilaP - FilaB),
-    DifFila<=1,
+    DifFila =< 1,
     DifCol is abs(ColP - ColB),
-    DifCol <= 1.
+    DifCol =< 1.
 
 path_radio_bomba(Grid, NumOfColumns, IdxCentro, PathRadio) :-
     findall(Idx,
