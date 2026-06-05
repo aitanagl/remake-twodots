@@ -7,7 +7,7 @@ import { CellContent, Grid, Objectives, EffectTerm, EffectInfoTerm, colorToCss }
 import { useHistory } from './helpers';
 
 // Claves que NO son colores jugables y no deben aparecer como objetivos
-const NON_COLOR_KEYS: CellContent[] = ['-', '~'];
+const NON_COLOR_KEYS: CellContent[] = ['-'];
 
 function Game() {
   const [pengine, setPengine] = useState<any>(null);
@@ -163,8 +163,19 @@ function Game() {
             >
               <div
                 className={styles.objectiveDot}
-                style={{ backgroundColor: colorToCss(key as CellContent) }}
-              />
+                style={{ 
+                  // Si es agua, forzamos un color celeste. Si es color, usa la función normal.
+                  backgroundColor: key === '~' ? '#4fc3f7' : colorToCss(key as CellContent),
+                  // Hacemos que el agua se vea como un cuadradito para diferenciarla de los puntos
+                  borderRadius: key === '~' ? '4px' : '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '14px'
+                }}
+              >
+                {key === '~' ? '💧' : ''}
+              </div>
               <span className={styles.objectiveCount}>{value}</span>
             </div>
           ))}
