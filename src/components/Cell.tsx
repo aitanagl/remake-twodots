@@ -36,6 +36,7 @@ function Cell({ value, onMouseEnter, onMouseDown }: CellProps) {
         }
     });
 
+
     return (
         <div className={styles.cell}>
             {content}
