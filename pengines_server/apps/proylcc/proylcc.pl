@@ -19,13 +19,12 @@ connect(Grid, NumOfColumns, Path, Effects) :-
         )
     ;
         remove_path(Grid, Path, GridEliminado),
-        % 👇 ¡ESTA ES LA LÍNEA QUE FALTABA! 👇
         PuntosEliminados = Path 
     ),
     expand_water(GridEliminado, NumOfColumns, PuntosEliminados, Grid1),
     count_achieved(Grid, Grid1, Color, Achieved1),
     
-    % --- PRIMERA GRAVEDAD (Caen las bombas) ---
+    % --- PRIMERA GRAVEDAD (caen las bombas) ---
     apply_gravity(Grid1, NumOfColumns, GridGravedad1),
     generar_nuevos_puntos(GridGravedad1, Grid2),
 
@@ -34,23 +33,23 @@ connect(Grid, NumOfColumns, Path, Effects) :-
     ( IndicesBombas \= [] ->
         numrows(Grid2, NumOfColumns, NumRows),
         
-        % Calculamos el área 3x3 y destruimos
+        % calculamos el área 3x3 y destruimos
         indices_a_destruir(IndicesBombas, NumOfColumns, NumRows, IndicesDestruir),
         destruir_indices(Grid2, IndicesDestruir, Grid3),
         
-        % Contamos cuántos puntos de colores se llevó la explosión
+        % contamos cuántos puntos de colores se llevó la explosión
         count_achieved_bombas(Grid2, Grid3, AchievedBombas),
         
-        % --- SEGUNDA GRAVEDAD (Caen los restos) ---
+        % --- SEGUNDA GRAVEDAD (caen los restos) ---
         apply_gravity(Grid3, NumOfColumns, GridGravedad2),
         generar_nuevos_puntos(GridGravedad2, GridFinal),
         (check_victory(GridFinal) -> Estado = win; Estado = continue),
         
-        % Devolvemos una secuencia de 5 pasos para React
+        % devolvemos una secuencia de 5 pasos para React
         Effects = [
             effect(Grid1, [achieved(Achieved1)]),
             effect(Grid2, [gravity]),
-            effect(Grid3, [achieved(AchievedBombas)]), % Esto actualiza los objetivos extra
+            effect(Grid3, [achieved(AchievedBombas)]),
             effect(GridFinal, [gravity]),
             effect(GridFinal, [status(Estado)])
         ]
@@ -88,7 +87,7 @@ count_achieved(Grid, Grid1, Color, Achieved) :-
     contar_diferencias(Grid, Grid1, Color, CantColor),
     contar_diferencias(Grid, Grid1, ~, CantAgua),
 
-findall([C, N], ( 
+findall([C, N], (
     (C = Color, N = CantColor, N>0);
     (C = ~, N = CantAgua, N>0)), 
     Achieved).
@@ -97,12 +96,12 @@ contar_diferencias([], [], _, 0).
 contar_diferencias(Grid, Grid1, Elem, Dif):-
     contar_en_grilla(Grid, Elem, Cant),
     contar_en_grilla(Grid1, Elem, Cant1),
-    Dif is Cant - Cant1.
+    Dif is abs(Cant - Cant1).
 
 contar_en_grilla(Grid, Elem, Res):-
-    findall(1,                      %hace una lista de 1s y 
-        (member(Celda, Grid),       %luego calcula el length
-        member(Elem, Celda)),       %para saber cant de elem
+    findall(1,
+        (member(Celda, Grid),       
+        member(Elem, Celda)),      
         Lista),
     length(Lista, Res).
 
@@ -143,8 +142,8 @@ genera_bomba(Grid, Path, NumOfColumns, NuevaGrid) :-
 convertir_a_bombas(Grid, [], Grid).
 convertir_a_bombas(Grid, [Idx|Rest], Result) :-
     nth0(Idx, Grid, Celda),
-    Celda \= [-],        % no convertir obstáculos
-    Celda \= [],         % no convertir vacíos
+    Celda \= [-],       
+    Celda \= [],       
     celda_a_bomba(Celda, CeldaBomba),
     replace(Grid, Idx, CeldaBomba, Grid1),
     convertir_a_bombas(Grid1, Rest, Result).
@@ -161,7 +160,7 @@ vecinos(NumOfColumns, Idx, IdxCentro) :-
     idx_a_fila_col(NumOfColumns, Idx, f(FilaP, ColP)),
     idx_a_fila_col(NumOfColumns, IdxCentro, f(FilaB, ColB)),
     DifFila is abs(FilaP - FilaB),
-    DifFila <= 1,
+    DifFila<=1,
     DifCol is abs(ColP - ColB),
     DifCol <= 1.
 
@@ -222,7 +221,7 @@ idx_a_fila_col(NumOfColumns, Idx, f(Fila, Col)) :-
     Col is Idx mod NumOfColumns.    
 
 %% eliminar_color_completo(+Grid, +Color, -NuevaGrid)
-% Caso base: Si terminamos de recorrer la grilla, devolvemos la lista vacía.
+% Caso base: Si termina de recorrer la grilla, devuelve la lista vacía.
 eliminar_color_completo([], _, []).
 
 eliminar_color_completo([ [ColorTarget] | RestoGrid ], ColorTarget, [ [] | RestoNuevaGrid ]) :-
@@ -302,12 +301,12 @@ reconstruir_columna([], _, []).
 reconstruir_columna([[-] | RestoOriginal], Puntos, [ [-] | RestoResultado]) :-
     !, reconstruir_columna(RestoOriginal, Puntos, RestoResultado).
 
-%logica con ela agua
+%logica con el agua
 reconstruir_columna([Original | RestoOriginal], [[Color | _]|RestoPuntos], [ [Color, ~] | RestoResultado]) :-
 	member(~, Original), !,
     reconstruir_columna(RestoOriginal, RestoPuntos, RestoResultado).
 
-%logica sin nd
+%logica sin nada
 reconstruir_columna([_ | RestoOriginal], [Punto | RestoPuntos], [Punto | RestoResultado]) :-
 	reconstruir_columna(RestoOriginal, RestoPuntos, RestoResultado).
 
@@ -328,60 +327,62 @@ set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
     set_col(Grid1, NumCols, NumRows, Col, NextRow, Rest, GridOut).
 
 check_victory(Grid) :-
-    \+ (member(Celda, Grid), member(~, Celda), member(Color, [r, g, c, y, p])). 
+    \+ (member(Celda, Grid), Celda \= [-], \+member(~, Celda)). 
+
 
 %% --- LÓGICA DE BOMBAS ---
 
-% Busca todos los índices que contengan la palabra 'bomba'
+% buscar todos los índices que contengan la palabra 'bomba'
 encontrar_bombas(Grid, Indices) :-
     findall(Idx, (nth0(Idx, Grid, Celda), member(bomba, Celda)), Indices).
 
-% Calcula el área de 3x3 alrededor de cada bomba
+% calcular el área de 3x3 alrededor de cada bomba
 indices_a_destruir(IndicesBombas, NumOfColumns, NumRows, IndicesDestruir) :-
     findall(Idx,
         (   
             member(BombaIdx, IndicesBombas),
             BombaFila is BombaIdx // NumOfColumns,
             BombaCol is BombaIdx mod NumOfColumns,
-            between(-1, 1, DF), % Desplazamiento en Filas (-1, 0, 1)
-            between(-1, 1, DC), % Desplazamiento en Columnas (-1, 0, 1)
+            between(-1, 1, DF),
+            between(-1, 1, DC), 
             Fila is BombaFila + DF,
             Col is BombaCol + DC,
-            Fila >= 0, Fila < NumRows,    % Que no se salga del tablero por arriba/abajo
-            Col >= 0, Col < NumOfColumns, % Que no se salga por los costados
+            Fila >= 0, Fila < NumRows,  
+            Col >= 0, Col < NumOfColumns,
             Idx is Fila * NumOfColumns + Col
         ),
         TodosIndices),
-    sort(TodosIndices, IndicesDestruir). % sort/2 elimina índices duplicados si dos bombas están juntas
+    sort(TodosIndices, IndicesDestruir).
 
-% Vacía las celdas afectadas
+% vaciar las celdas afectadas
 destruir_indices(Grid, [], Grid).
 destruir_indices(Grid, [Idx|Rest], NuevaGrid) :-
     nth0(Idx, Grid, Celda),
-    (   Celda = [-] -> CeldaDestruida = [-]           % Los obstáculos no se rompen
-    ;   member(~, Celda) -> CeldaDestruida = [~]      % El agua se queda (o puedes poner [] si quieres que el agua se evapore)
-    ;   CeldaDestruida = []                           % El resto se vuelve celda vacía
+    (   Celda = [-] -> CeldaDestruida = [-]       
+    ;   member(~, Celda) -> CeldaDestruida = [~]   
+    ;   CeldaDestruida = []                          
     ),
     replace(Grid, Idx, CeldaDestruida, Grid1),
     destruir_indices(Grid1, Rest, NuevaGrid).
 
-% Cuenta los colores que destruyó la bomba para sumarlos a los objetivos
+% contar los colores que destruyó la bomba para sumarlos a los objetivos
 count_achieved_bombas(GridAnterior, GridNueva, Achieved) :-
     findall([Color, Dif],
         (   member(Color, [r, g, c, y, p, ~]),
             contar_diferencias(GridAnterior, GridNueva, Color, Dif),
             Dif > 0
         ), Achieved).
+
 %% --- LÓGICA DE EXPANSIÓN DE AGUA ---
 
 %% expand_water(+Grid, +NumCols, +PuntosEliminados, -GridOut)
 expand_water(Grid, NumCols, PuntosEliminados, GridOut) :-
-    % 1. Encontrar los "Puntos Cero" (los eliminados que tocan agua directamente)
+    % encontrar los "puntos cero" (los eliminados que tocan agua directamente)
     findall(Idx, 
         (member(Idx, PuntosEliminados), toca_agua_individual(Grid, NumCols, Idx)), 
         Semillas),
         
-    % 2. Si hay semillas, iniciamos la reacción en cadena (Flood Fill)
+    % si hay semillas, iniciar la reacción en cadena
     ( Semillas \= [] ->
         contagiar_agua(Semillas, NumCols, PuntosEliminados, [], PuntosAMojar),
         llenar_con_agua(Grid, PuntosAMojar, GridOut)
@@ -389,7 +390,7 @@ expand_water(Grid, NumCols, PuntosEliminados, GridOut) :-
         GridOut = Grid
     ).
 
-% Algoritmo recursivo de contagio (Flood Fill)
+% algoritmo recursivo de contagio
 % contagiar_agua(+Frontera, +NumCols, +Validos, +MojadosAcumulados, -ResultadoFinal)
 contagiar_agua([], _, _, Mojados, Mojados).
 contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
@@ -397,24 +398,24 @@ contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
     contagiar_agua(Resto, NumCols, Validos, Mojados, Resultado).
 
 contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
-    % Buscamos vecinos de este punto que TAMBIÉN vayan a ser eliminados
+    % busca vecinos de este punto que TAMBIÉN vayan a ser eliminados
     findall(Vecino, (
         adyacente_valido(Actual, NumCols, Vecino),
         member(Vecino, Validos),
         \+ member(Vecino, Mojados) % Que no esté mojado ya
     ), NuevosVecinos),
     
-    % Agregamos los nuevos vecinos a la cola de expansión
+    % agregar los nuevos vecinos a la cola de expansión
     append(Resto, NuevosVecinos, NuevaFrontera),
     contagiar_agua(NuevaFrontera, NumCols, Validos, [Actual|Mojados], Resultado).
 
-% Verifica si un punto ESPECÍFICO toca agua en el tablero original
+% verificar si un punto ESPECÍFICO toca agua en el tablero original
 toca_agua_individual(Grid, NumCols, Idx) :-
     (nth0(Idx, Grid, Celda), member(~, Celda))
     ;
     (adyacente_valido(Idx, NumCols, Ady), nth0(Ady, Grid, AdyCelda), member(~, AdyCelda)).
 
-% Calcula los índices de los 4 vecinos
+% calcular los índices de los 4 vecinos
 adyacente_valido(Idx, NumCols, Ady) :-
     Col is Idx mod NumCols, Col > 0, Ady is Idx - 1. 
 adyacente_valido(Idx, NumCols, Ady) :-
@@ -424,7 +425,7 @@ adyacente_valido(Idx, NumCols, Ady) :-
 adyacente_valido(Idx, NumCols, Ady) :-
     Ady is Idx + NumCols. 
 
-% Rellena las celdas afectadas con agua
+% rellenar las celdas afectadas con agua
 llenar_con_agua(Grid, [], Grid).
 llenar_con_agua(Grid, [Idx|Rest], GridOut) :-
     nth0(Idx, Grid, Celda),
