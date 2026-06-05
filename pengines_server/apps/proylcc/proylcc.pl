@@ -96,7 +96,7 @@ contar_diferencias([], [], _, 0).
 contar_diferencias(Grid, Grid1, Elem, Dif):-
     contar_en_grilla(Grid, Elem, Cant),
     contar_en_grilla(Grid1, Elem, Cant1),
-    Dif is Cant - Cant1.
+    Dif is abs(Cant - Cant1).
 
 contar_en_grilla(Grid, Elem, Res):-
     findall(1,
@@ -160,7 +160,7 @@ vecinos(NumOfColumns, Idx, IdxCentro) :-
     idx_a_fila_col(NumOfColumns, Idx, f(FilaP, ColP)),
     idx_a_fila_col(NumOfColumns, IdxCentro, f(FilaB, ColB)),
     DifFila is abs(FilaP - FilaB),
-    DifFila <= 1,
+    DifFila<=1,
     DifCol is abs(ColP - ColB),
     DifCol <= 1.
 
@@ -327,7 +327,7 @@ set_col(Grid, NumCols, NumRows, Col, Row, [_Idx-Cell|Rest], GridOut) :-
     set_col(Grid1, NumCols, NumRows, Col, NextRow, Rest, GridOut).
 
 check_victory(Grid) :-
-    \+ (member(Celda, Grid), member(~, Celda), member(Color, [r, g, c, y, p])). 
+    \+ (member(Celda, Grid), Celda \= [-], \+member(~, Celda)). 
 
 
 %% --- LÓGICA DE BOMBAS ---
