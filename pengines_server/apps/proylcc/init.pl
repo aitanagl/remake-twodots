@@ -3,6 +3,7 @@
 levels(Levels) :-
     findall(Id, level(Id, _, _, _, _), Levels).
 
+
 level(nivel1, Grid, 8, Goals, 35) :-
     Grid = [
         [-], [-], [c], [p], [y], [g], [-], [-],
@@ -18,6 +19,7 @@ level(nivel1, Grid, 8, Goals, 35) :-
     findall(1, (member(Celda, Grid), Celda \= [-], \+member(~, Celda)), ListaAgua),
     length(ListaAgua, CantidadAgua),
     Goals = [[r, 15], [g, 10], [c, 10], [~, CantidadAgua]].
+
 
 level(nivel2, Grid, 8, Goals, 35) :-
     Grid = [
@@ -35,6 +37,7 @@ level(nivel2, Grid, 8, Goals, 35) :-
     length(ListaAgua, CantidadAgua),
     Goals = [[y, 15], [c, 15], [p, 15]].
 
+
 level(nivel3, Grid, 8, Goals, 40) :-
     Grid = [
         [c], [p], [r], [g], [c], [y], [p], [r],
@@ -50,6 +53,7 @@ level(nivel3, Grid, 8, Goals, 40) :-
     findall(1, (member(Celda, Grid), Celda \= [-], \+member(~, Celda)), ListaAgua),
     length(ListaAgua, CantidadAgua),
     Goals = [[r, 12], [g, 12], [y, 12], [~, CantidadAgua]].
+
 
 level(nivel4, Grid, 8, Goals, 40) :-
     Grid = [
@@ -67,6 +71,7 @@ level(nivel4, Grid, 8, Goals, 40) :-
     length(ListaAgua, CantidadAgua),
     Goals = [[c, 15], [p, 15], [g, 15], [~, CantidadAgua]].
 
+
 level(nivel5, Grid, 8, Goals, 45) :-
     Grid = [
         [-], [y], [c], [p], [r], [y], [c], [-],
@@ -82,6 +87,7 @@ level(nivel5, Grid, 8, Goals, 45) :-
     findall(1, (member(Celda, Grid), Celda \= [-], \+member(~, Celda)), ListaAgua),
     length(ListaAgua, CantidadAgua),
     Goals = [[r, 20], [y, 20], [~, CantidadAgua]].
+
 
 init(Grid, NumOfColumns, Goals, Moves) :-
     level(nivel1, Grid, NumOfColumns, Goals, Moves).

@@ -3,10 +3,11 @@
   position: relative;
   width: 44px;
   height: 44px;
-  background: var(--bg-cell);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
-/* ── Animaciones ─────────────────────────────────── */
 @keyframes fallDown {
   0%   { transform: translateY(-380%) scale(0.65); opacity: 0; }
   55%  { transform: translateY(8%) scale(1.07);    opacity: 1; }
@@ -51,27 +52,20 @@
     filter: brightness(0.75) drop-shadow(0 0 8px rgba(255, 0, 0, 0.9));
   }
 }
-/* ── Agua ────────────────────────────────────────── 
-   Ocupa toda la celda, color visible pero distinto */
+
 .water {
   position: absolute;
-  inset: 0;
+  inset: 0px;
   background: rgba(123, 189, 201, 0.38);
   border: 1.5px solid rgba(123, 189, 201, 0.5);
 }
 
-/* ── Obstáculo ───────────────────────────────────── 
-   Ocupa TODA la celda (sin inset) para que obstáculos
-   adyacentes no muestren líneas entre ellos.
-   El border-radius solo se nota en las esquinas del
-   grupo de obstáculos, que quedan contra celdas con puntos. */
 .empty {
   position: absolute;
   inset: 0;
   background: var(--bg-obstacle);
 }
 
-/* ── Botón contenedor del punto ──────────────────── */
 .color {
   padding: 0;
   border: none;
@@ -83,7 +77,6 @@
   justify-content: center;
 }
 
-/* ── Círculo ─────────────────────────────────────── */
 .color > div {
   cursor: pointer;
   border-radius: 50%;
@@ -111,17 +104,17 @@
 }
 
 .color[data-item="bomba"] > div {
-    background: radial-gradient(circle at 35% 35%, #555, #111);
-    border: 2px solid #ff4444;
-    
-    animation: pulseGlow 1.3s ease-in-out infinite;
+  background: radial-gradient(circle at 35% 35%, #555, #111);
+  border: 2px solid #ff4444;
+  
+  animation: pulseGlow 1.3s ease-in-out infinite;
 }
 
 .cellDisappearing .color > div {
-    animation: fadePopOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: fadePopOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 .cellBombExploding .color > div {
-    animation: pumpAndExplode 0.45s ease-in-out forwards !important;
-    transform-origin: center; 
+  animation: pumpAndExplode 0.45s ease-in-out forwards !important;
+  transform-origin: center; 
 }

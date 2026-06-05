@@ -1,4 +1,3 @@
-/* ── Pantalla de juego ─────────────────────────────────── */
 .game {
   min-height: 100vh;
   display: flex;
@@ -8,7 +7,6 @@
   padding-bottom: 40px;
 }
 
-/* ── Header ────────────────────────────────────────────── */
 .header {
   width: 100%;
   max-width: 520px;
@@ -19,7 +17,6 @@
   gap: 10px;
 }
 
-/* Pill de stat (Moves) */
 .statPill {
   display: flex;
   flex-direction: column;
@@ -46,7 +43,6 @@
   line-height: 1;
 }
 
-/* Fila de objetivos con punto de color */
 .objectives {
   display: flex;
   gap: 10px;
@@ -77,7 +73,6 @@
   opacity: 0.35;
 }
 
-/* Botón Volver */
 .btnBack {
   background: transparent;
   border: 1.5px solid rgba(255,255,255,0.2);
@@ -96,8 +91,6 @@
 }
 .btnBack:active { transform: scale(0.95); }
 
-
-/* ── Pantalla de selección de nivel ────────────────────── */
 .levelSelect {
   display: flex;
   flex-direction: column;
@@ -130,7 +123,6 @@
   justify-content: center;
 }
 
-/* Botón de nivel individual */
 .levelBtn {
   position: relative;
   width: 90px;
@@ -179,7 +171,6 @@
   line-height: 1;
 }
 
-/* Acento de color en cada botón de nivel */
 .levelBtn:nth-child(1) { border-color: rgba(232,77,96,0.4); }
 .levelBtn:nth-child(1) .levelNumber { color: #e84d60; }
 .levelBtn:nth-child(2) { border-color: rgba(44,172,117,0.4); }
