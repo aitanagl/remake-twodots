@@ -16,6 +16,7 @@ function Game() {
   const [path, setPath] = useState<number[]>([]);
   const [waiting, setWaiting] = useState(false);
   const [levelId, setLevelId] = useState<number | null>(null);
+  const [gameStatus, setGameStatus] = useState<'playing' | 'won' | 'lost'>('playing');
 
   const { grid: historyGrid, objectives: historyObjectives } = useHistory({ grid: grid!, objectives, waiting });
 
@@ -33,6 +34,24 @@ function Game() {
     }
   }, [pengine, levelId]);
 
+  useEffect(() => {
+  // Si no hay grilla o el juego ya terminó, no hacemos nada
+  if (!grid || gameStatus !== 'playing') return;
+
+  // 1. ¿Ganó? (Verificamos si todos los valores en el objeto objectives son 0)
+  const isWin = Object.values(objectives).every(val => val === 0);
+  if (isWin) {
+    setGameStatus('won');
+    return;
+  }
+
+  // 2. ¿Perdió? (Llegó a 0 movimientos, ya se procesaron los efectos, y no ganó)
+  // Chequeamos !waiting para asegurarnos de que Prolog haya terminado de animar la última jugada.
+  if (moves === 0 && !isWin && !waiting) {
+    setGameStatus('lost');
+  }
+}, [objectives, moves, grid, gameStatus, waiting]);
+
   async function initGame() {
     const queryS = `level(nivel${levelId}, Grid, NumOfColumns, Goals, Moves)`;
     const response = await pengine!.query(queryS);
@@ -49,6 +68,7 @@ function Game() {
       objectives[block] = value;
     });
     setObjectives(objectives);
+    setGameStatus('playing');
   }
 
   function onPathChange(newPath: number[]) {
@@ -138,13 +158,30 @@ function Game() {
         </div>
         <button onClick={() => { setLevelId(null); setGrid(null); }}>Volver</button>
       </div>
+
+      {/* --- CARTEL DE VICTORIA / DERROTA --- */}
+      {gameStatus !== 'playing' && (
+        <div style={{
+          position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+          backgroundColor: 'rgba(0,0,0,0.8)', color: 'white', padding: '40px', 
+          borderRadius: '10px', zIndex: 10, textAlign: 'center'
+        }}>
+          <h2>{gameStatus === 'won' ? '¡Nivel Completado!' : '¡Sin movimientos!'}</h2>
+          <button style={{ padding: '10px 20px', fontSize: '18px', marginTop: '20px' }} 
+                  onClick={() => { setLevelId(null); setGrid(null); }}>
+            Volver al menú
+          </button>
+        </div>
+      )}
+
       <Board
         grid={historyGrid ?? grid}
         numOfColumns={numOfColumns!}
         path={path}
         onPathChange={onPathChange}
         onDone={onPathDone}
-        readonly={waiting || historyGrid !== undefined}
+        // Si el juego terminó, bloqueamos el tablero pasándole readonly=true
+        readonly={waiting || historyGrid !== undefined || gameStatus !== 'playing'}
       />
     </div>
   );
