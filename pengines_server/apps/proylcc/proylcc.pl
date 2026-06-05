@@ -377,12 +377,12 @@ count_achieved_bombas(GridAnterior, GridNueva, Achieved) :-
 
 %% expand_water(+Grid, +NumCols, +PuntosEliminados, -GridOut)
 expand_water(Grid, NumCols, PuntosEliminados, GridOut) :-
-    % encontrar los "puntos cero" (los eliminados que tocan agua directamente)
+    % 1. Encontrar los "Puntos Cero" (los eliminados que tocan agua directamente)
     findall(Idx, 
         (member(Idx, PuntosEliminados), toca_agua_individual(Grid, NumCols, Idx)), 
         Semillas),
         
-    % si hay semillas, iniciar la reacción en cadena
+    % 2. Si hay semillas, iniciamos la reacción en cadena (Flood Fill)
     ( Semillas \= [] ->
         contagiar_agua(Semillas, NumCols, PuntosEliminados, [], PuntosAMojar),
         llenar_con_agua(Grid, PuntosAMojar, GridOut)
@@ -390,32 +390,31 @@ expand_water(Grid, NumCols, PuntosEliminados, GridOut) :-
         GridOut = Grid
     ).
 
-% algoritmo recursivo de contagio
-% contagiar_agua(+Frontera, +NumCols, +Validos, +MojadosAcumulados, -ResultadoFinal)
+% Algoritmo recursivo de contagio (Flood Fill)
 contagiar_agua([], _, _, Mojados, Mojados).
 contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
     member(Actual, Mojados), !, % Si ya lo mojamos antes, lo salteamos
     contagiar_agua(Resto, NumCols, Validos, Mojados, Resultado).
 
 contagiar_agua([Actual|Resto], NumCols, Validos, Mojados, Resultado) :-
-    % busca vecinos de este punto que TAMBIÉN vayan a ser eliminados
+    % Buscamos vecinos de este punto que TAMBIÉN hayan sido eliminados
     findall(Vecino, (
         adyacente_valido(Actual, NumCols, Vecino),
         member(Vecino, Validos),
         \+ member(Vecino, Mojados) % Que no esté mojado ya
     ), NuevosVecinos),
     
-    % agregar los nuevos vecinos a la cola de expansión
+    % Agregamos los nuevos vecinos a la frontera
     append(Resto, NuevosVecinos, NuevaFrontera),
     contagiar_agua(NuevaFrontera, NumCols, Validos, [Actual|Mojados], Resultado).
 
-% verificar si un punto ESPECÍFICO toca agua en el tablero original
+% Verifica si un punto ESPECÍFICO toca agua en el tablero original
 toca_agua_individual(Grid, NumCols, Idx) :-
     (nth0(Idx, Grid, Celda), member(~, Celda))
     ;
     (adyacente_valido(Idx, NumCols, Ady), nth0(Ady, Grid, AdyCelda), member(~, AdyCelda)).
 
-% calcular los índices de los 4 vecinos
+% Calcula los índices de los 4 vecinos
 adyacente_valido(Idx, NumCols, Ady) :-
     Col is Idx mod NumCols, Col > 0, Ady is Idx - 1. 
 adyacente_valido(Idx, NumCols, Ady) :-
@@ -425,11 +424,11 @@ adyacente_valido(Idx, NumCols, Ady) :-
 adyacente_valido(Idx, NumCols, Ady) :-
     Ady is Idx + NumCols. 
 
-% rellenar las celdas afectadas con agua
+% Rellena las celdas afectadas con agua
 llenar_con_agua(Grid, [], Grid).
 llenar_con_agua(Grid, [Idx|Rest], GridOut) :-
     nth0(Idx, Grid, Celda),
-    (   Celda = [-] -> CeldaNueva = [-]                 
+    (   Celda = [-] -> CeldaNueva = [-]                
     ;   member(~, Celda) -> CeldaNueva = Celda          
     ;   Celda = [] -> CeldaNueva = [~]                  
     ;   append(Celda, [~], CeldaNueva)                  
