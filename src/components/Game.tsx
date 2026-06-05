@@ -104,7 +104,7 @@ function Game() {
     for (let i = 0; i < effects.length; i++) {
       applyEffect(effects[i]);
       if (i < effects.length - 1) {
-        await delay(1000);
+        await delay(500);
       }
     }
     setWaiting(false);
