@@ -1,18 +1,192 @@
+/* ── Pantalla de juego ─────────────────────────────────── */
 .game {
-  min-height: 90vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #3a5783;
   align-items: center;
+  background: linear-gradient(170deg, #253668 0%, #1a2645 55%, #111b35 100%);
+  padding-bottom: 40px;
 }
 
+/* ── Header ────────────────────────────────────────────── */
 .header {
-  margin: 10px;
-  color: white;
+  width: 100%;
+  max-width: 520px;
   display: flex;
-  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 12px;
+  gap: 10px;
 }
 
-.gameInfo {
-  margin-left: 20px;
+/* Pill de stat (Moves) */
+.statPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 9999px;
+  padding: 7px 20px;
+  min-width: 72px;
 }
+.statPill .statLabel {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.statPill .statValue {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+
+/* Fila de objetivos con punto de color */
+.objectives {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.objectiveItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.objectiveDot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -2px 5px rgba(0,0,0,0.25),
+    inset 0 2px 4px rgba(255,255,255,0.25);
+}
+.objectiveCount {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.75);
+  line-height: 1;
+}
+.objectiveDone {
+  opacity: 0.35;
+}
+
+/* Botón Volver */
+.btnBack {
+  background: transparent;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  border-radius: 9999px;
+  color: rgba(255,255,255,0.75);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 18px;
+  letter-spacing: 0.04em;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+.btnBack:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.38);
+  color: #fff;
+}
+.btnBack:active { transform: scale(0.95); }
+
+
+/* ── Pantalla de selección de nivel ────────────────────── */
+.levelSelect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 32px;
+  padding: 40px 20px;
+  background: linear-gradient(170deg, #253668 0%, #1a2645 55%, #111b35 100%);
+}
+
+.levelTitle {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.levelSubtitle {
+  font-size: 14px;
+  color: rgba(255,255,255,0.4);
+  margin: -20px 0 0;
+  letter-spacing: 0.02em;
+}
+
+.levelGrid {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Botón de nivel individual */
+.levelBtn {
+  position: relative;
+  width: 90px;
+  height: 100px;
+  background: rgba(255,255,255,0.06);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+  padding: 0;
+}
+.levelBtn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 10%; width: 80%; height: 40%;
+  border-radius: 0 0 50% 50%;
+  background: rgba(255,255,255,0.06);
+  pointer-events: none;
+}
+.levelBtn:hover {
+  background: rgba(255,255,255,0.11);
+  border-color: rgba(255,255,255,0.28);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+}
+.levelBtn:active { transform: translateY(0px) scale(0.97); }
+
+.levelNumber {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+.levelLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  line-height: 1;
+}
+
+/* Acento de color en cada botón de nivel */
+.levelBtn:nth-child(1) { border-color: rgba(232,77,96,0.4); }
+.levelBtn:nth-child(1) .levelNumber { color: #e84d60; }
+.levelBtn:nth-child(2) { border-color: rgba(44,172,117,0.4); }
+.levelBtn:nth-child(2) .levelNumber { color: #2cac75; }
+.levelBtn:nth-child(3) { border-color: rgba(123,189,201,0.4); }
+.levelBtn:nth-child(3) .levelNumber { color: #7bbdc9; }
+.levelBtn:nth-child(4) { border-color: rgba(254,205,108,0.4); }
+.levelBtn:nth-child(4) .levelNumber { color: #fecd6c; }
+.levelBtn:nth-child(5) { border-color: rgba(164,84,125,0.4); }
+.levelBtn:nth-child(5) .levelNumber { color: #a4547d; }

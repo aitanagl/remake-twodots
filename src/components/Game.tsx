@@ -3,11 +3,13 @@ import PengineClient from '../services/PengineClient';
 import Board from './Board';
 import { delay } from './util';
 import styles from './Game.module.css';
-import { CellContent, Grid, Objectives, EffectTerm, EffectInfoTerm } from './model';
+import { CellContent, Grid, Objectives, EffectTerm, EffectInfoTerm, colorToCss } from './model';
 import { useHistory } from './helpers';
 
+// Claves que NO son colores jugables y no deben aparecer como objetivos
+const NON_COLOR_KEYS: CellContent[] = ['-', '~'];
+
 function Game() {
-  // State
   const [pengine, setPengine] = useState<any>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
@@ -19,28 +21,20 @@ function Game() {
 
   const { grid: historyGrid, objectives: historyObjectives } = useHistory({ grid: grid!, objectives, waiting });
 
-  useEffect(() => {
-    connectToPenginesServer();
-  }, []);
+  useEffect(() => { connectToPenginesServer(); }, []);
 
   async function connectToPenginesServer() {
     setPengine(await PengineClient.create());
   }
 
   useEffect(() => {
-    if (pengine && levelId !== null) {
-      initGame();
-    }
+    if (pengine && levelId !== null) initGame();
   }, [pengine, levelId]);
 
   async function initGame() {
     const queryS = `level(nivel${levelId}, Grid, NumOfColumns, Goals, Moves)`;
     const response = await pengine!.query(queryS);
-    if (!response) {
-      console.log("Nivel no encontrado");
-      setLevelId(null);
-      return;
-    }
+    if (!response) { setLevelId(null); return; }
     setGrid(response['Grid']);
     setNumOfColumns(response['NumOfColumns']);
     setMoves(response['Moves']);
@@ -52,12 +46,8 @@ function Game() {
   }
 
   function onPathChange(newPath: number[]) {
-    // No effect if waiting.
-    if (waiting || moves === 0) {
-      return;
-    }
+    if (waiting || moves === 0) return;
     setPath(newPath);
-    console.log(JSON.stringify(newPath));
   }
 
   async function onPathDone() {
@@ -71,11 +61,9 @@ function Game() {
       setMoves(prev => {
         const next = (prev ?? 0) - 1;
         return next < 0 ? 0 : next;
-      })
-      //setMoves(moves! - 1);
+      });
       animateEffects(response['Effects']);
     } else {
-      console.log("Prolog query failed");
       setWaiting(false);
     }
   }
@@ -83,9 +71,7 @@ function Game() {
   async function animateEffects(effects: EffectTerm[]) {
     for (let i = 0; i < effects.length; i++) {
       applyEffect(effects[i]);
-      if (i < effects.length - 1) {
-        await delay(1000);
-      }
+      if (i < effects.length - 1) await delay(1000);
     }
     setWaiting(false);
   }
@@ -95,33 +81,34 @@ function Game() {
     setGrid(effectGrid);
     effectInfo.forEach((effectInfoItem: EffectInfoTerm) => {
       const { functor, args } = effectInfoItem;
-      switch (functor) {
-        case 'achieved':
-          setObjectives(prev => {
-            const newObjectives = { ...prev };
-            args[0].forEach(([block, value]: [CellContent, number]) => {
-              if (newObjectives[block] === undefined) return;
-              newObjectives[block] = Math.max(newObjectives[block]! - value, 0);
-            });
-            return newObjectives;
+      if (functor === 'achieved') {
+        setObjectives(prev => {
+          const newObjectives = { ...prev };
+          args[0].forEach(([block, value]: [CellContent, number]) => {
+            if (newObjectives[block] === undefined) return;
+            newObjectives[block] = Math.max(newObjectives[block]! - value, 0);
           });
-          break;
-        default:
-          break;
+          return newObjectives;
+        });
       }
     });
   }
 
   if (!pengine) return null;
 
+  // ── Selección de nivel ───────────────────────────────
   if (levelId === null) {
     return (
-      <div className={styles.game}>
-        <h2>Seleccioná un nivel</h2>
-        <div>
-          <button onClick={() => setLevelId(1)}>Nivel 1</button>
-          <button onClick={() => setLevelId(2)}>Nivel 2</button>
-          <button onClick={() => setLevelId(3)}>Nivel 3</button>
+      <div className={styles.levelSelect}>
+        <h2 className={styles.levelTitle}>Two Dots</h2>
+        <p className={styles.levelSubtitle}>Elegí un nivel</p>
+        <div className={styles.levelGrid}>
+          {[1, 2, 3, 4, 5].map(n => (
+            <button key={n} className={styles.levelBtn} onClick={() => setLevelId(n)}>
+              <span className={styles.levelNumber}>{n}</span>
+              <span className={styles.levelLabel}>Nivel</span>
+            </button>
+          ))}
         </div>
       </div>
     );
@@ -129,15 +116,46 @@ function Game() {
 
   if (grid === null) return null;
 
+  const displayObjectives = historyObjectives ?? objectives;
+
+  // Filtrar claves que no son colores jugables
+  const visibleObjectives = Object.entries(displayObjectives).filter(
+    ([key]) => !NON_COLOR_KEYS.includes(key as CellContent)
+  );
+
+  // ── Juego ────────────────────────────────────────────
   return (
     <div className={styles.game}>
       <div className={styles.header}>
-        <div>{`Moves ${moves}`}</div>
-        <div>
-          {Object.entries(historyObjectives ?? objectives).map(([key, value]) => `${key} ${value}`).join(' | ')}
+
+        <div className={styles.statPill}>
+          <span className={styles.statLabel}>Moves</span>
+          <span className={styles.statValue}>{moves}</span>
         </div>
-        <button onClick={() => { setLevelId(null); setGrid(null); }}>Volver</button>
+
+        <div className={styles.objectives}>
+          {visibleObjectives.map(([key, value]) => (
+            <div
+              key={key}
+              className={`${styles.objectiveItem} ${value === 0 ? styles.objectiveDone : ''}`}
+            >
+              <div
+                className={styles.objectiveDot}
+                style={{ backgroundColor: colorToCss(key as CellContent) }}
+              />
+              <span className={styles.objectiveCount}>{value}</span>
+            </div>
+          ))}
+        </div>
+
+        <button
+          className={styles.btnBack}
+          onClick={() => { setLevelId(null); setGrid(null); }}
+        >
+          Volver
+        </button>
       </div>
+
       <Board
         grid={historyGrid ?? grid}
         numOfColumns={numOfColumns!}

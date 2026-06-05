@@ -1,37 +1,41 @@
 .board {
-    position: relative;
+  position: relative;
+  background: var(--bg-board);
+  border-radius: 20px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.07);
+  box-shadow:
+    0 12px 52px rgba(0,0,0,0.45),
+    inset 0 1px 0 rgba(255,255,255,0.07);
+  margin-top: 4px;
+  overflow: hidden;
 }
 
 .cells {
-    display: grid;
-    grid-template-columns: repeat(var(--num-columns), 30px);
-    grid-template-rows: repeat(var(--num-rows), 30px);
+  display: grid;
+  grid-template-columns: repeat(var(--num-columns), 44px);
+  grid-template-rows: repeat(var(--num-rows), 44px);
+  gap: 0;
 }
-/*
-.cells {
-    display: grid;
-    grid-template-columns: repeat(var(--num-columns), 1fr);
-    grid-template-rows: repeat(var(--num-rows), 1fr);
-
-    width: 70vmin;
-    height: 70vmin;
-}
-*/
 
 .horizontalConnectors {
-    position: absolute;
-    top: 0;
-    margin: 0 15px;
-    display: grid;
-    grid-template-columns: repeat(calc(var(--num-columns) - 1), 30px);
-    grid-template-rows: repeat(var(--num-rows), 30px);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  margin: 0 22px;
+  display: grid;
+  grid-template-columns: repeat(calc(var(--num-columns) - 1), 44px);
+  grid-template-rows: repeat(var(--num-rows), 44px);
+  pointer-events: none;
 }
 
 .verticalConnectors {
-    position: absolute;
-    top: 0;
-    margin: 15px 0;
-    display: grid;
-    grid-template-columns: repeat(var(--num-columns), 30px);
-    grid-template-rows: repeat(calc(var(--num-rows) - 1), 30px);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  margin: 22px 0;
+  display: grid;
+  grid-template-columns: repeat(var(--num-columns), 44px);
+  grid-template-rows: repeat(calc(var(--num-rows) - 1), 44px);
+  pointer-events: none;
 }

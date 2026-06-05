@@ -9,7 +9,8 @@ export function colorToCss(color: typeof colors[number]): string {
         case "g": return "#2cac75";
         case "p": return "#a4547d";
         case "y": return "#fecd6c";
-        default: return "black";
+        case "~": return "#7bbdc9";   // agua → mismo celeste que "c"
+        default:  return "#7bbdc9";
     }
 }
 
