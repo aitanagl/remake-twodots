@@ -33,8 +33,6 @@ level(nivel2, Grid, 8, Goals, 35) :-
         [g], [r], [-], [c], [g], [-], [p], [r],
         [p], [y], [-], [y], [r], [-], [g], [c]
     ],
-    findall(1, (member(Celda, Grid), Celda \= [-], \+member(~, Celda)), ListaAgua),
-    length(ListaAgua, CantidadAgua),
     Goals = [[y, 15], [c, 15], [p, 15]].
 
 
