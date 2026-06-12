@@ -4,6 +4,7 @@ import Cell from './Cell';
 import { connectable, connectionInPath, isAdyacent, isConnectableDot } from './helpers';
 import Connector from './Connector';
 import styles from './Board.module.css';
+import { useSound } from './useSound'; 
 
 interface BoardProps {
     grid: Grid;
@@ -16,6 +17,8 @@ interface BoardProps {
 
 function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: BoardProps) {
 
+    const { playSound } = useSound();
+    
     function onDotDown(pos: number) {
         if (readonly) {
             return;
@@ -46,24 +49,27 @@ function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: Boa
 
     useEffect(() => {
         function onUp() {
-            if (path.length === 0) return;  // Ignore if not collecting a path.
+            if (path.length === 0) return;
             if (path.length === 1) {
                 onPathChange([]);
             } else {
+                playSound("punto_desaparece");
                 onDone();
             }
         }
         window.addEventListener("mouseup", onUp);
         return () => window.removeEventListener("mouseup", onUp);
-    }, [path, onPathChange, onDone]);
+    }, [path, grid, onPathChange, onDone, playSound]);
 
     useEffect(() => {
-        window.addEventListener("keydown", e => {
+        const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 onPathChange([]);
             }
-        });
-    }, []);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [onPathChange]);
 
     const numOfRows = grid.length / numOfColumns;
     return (
@@ -80,6 +86,8 @@ function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: Boa
                     );
                 })}
             </div>
+            
+            {/* --- CONECTORES HORIZONTALES --- */}
             <div className={styles.horizontalConnectors}>
                 {Array.from({ length: numOfRows * (numOfColumns - 1) }, (_, i) => {
                     const row = Math.floor(i / (numOfColumns - 1));
@@ -92,15 +100,24 @@ function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: Boa
                     } else if (connectionInPath(posB, posA, path)) {
                         from = posB;
                     }
+
+                    const celdaContenido = from !== undefined ? grid[from] : [];
+                    const esBomba = celdaContenido.includes("bomba");
+                    const colorFicha = celdaContenido.find(content => colors.includes(content));
+                    const conectorColor = esBomba ? "#e84d60" : (colorFicha ? colorToCss(colorFicha) : undefined);
+
                     return (
                         <Connector
                             type={"horizontal"}
-                            color={from !== undefined ? colorToCss(grid[from].find(content => colors.includes(content))!) : undefined}
+                            color={conectorColor}
+                            active={from !== undefined} 
                             key={i}
                         />
                     );
                 })}
             </div>
+            
+            {/* --- CONECTORES VERTICALES --- */}
             <div className={styles.verticalConnectors}>
                 {Array.from({ length: (numOfRows - 1) * numOfColumns }, (_, i) => {
                     const row = Math.floor(i / numOfColumns);
@@ -113,10 +130,17 @@ function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: Boa
                     } else if (connectionInPath(posB, posA, path)) {
                         from = posB;
                     }
+
+                    const celdaContenido = from !== undefined ? grid[from] : [];
+                    const esBomba = celdaContenido.includes("bomba");
+                    const colorFicha = celdaContenido.find(content => colors.includes(content));
+                    const conectorColor = esBomba ? "#e84d60" : (colorFicha ? colorToCss(colorFicha) : undefined);
+
                     return (
                         <Connector
                             type={"vertical"}
-                            color={from !== undefined ? colorToCss(grid[from].find(content => colors.includes(content))!) : undefined}
+                            color={conectorColor}
+                            active={from !== undefined} 
                             key={i}
                         />
                     );
@@ -124,7 +148,6 @@ function Board({ grid, numOfColumns, path, onPathChange, onDone, readonly }: Boa
             </div>
         </div>
     );
-
 }
 
 export default Board;

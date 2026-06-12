@@ -4,6 +4,7 @@ import styles from './Connector.module.css';
 interface ConnectorProps {
     type: "horizontal" | "vertical";
     color?: string;
+    active: boolean;
 }
 
 function Connector({ type, color }: ConnectorProps) {
