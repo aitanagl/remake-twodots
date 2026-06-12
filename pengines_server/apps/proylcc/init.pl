@@ -1,5 +1,24 @@
 :- module(init, [ init/4, level/5, levels/1 ]).
 
+/**
+ * init(-Grid, -NumOfColumns, -Goals, -Moves).
+ * 
+ * Predicado especificando la grilla inicial, que será mostrada al comienzo del juego, donde:
+ * - Grid es una lista plana con las celdas que conforman la grilla
+ * - NumOfColumns es la cantidad de columnas (determina las dimensiones)
+ * - Goals es una lista con los objetivos del juego, por ejemplo, [[r, 10], [g, 7], [p, 15], [~, 21]] (recolectar 10 rojos, 7 verdes, etc).
+ * - Moves es la cantidad de movimientos disponibles para el jugador.
+ * 
+ * Representación de contenido de una celda:
+ * r = red
+ * c = cyan
+ * p = purple
+ * y = yellow
+ * g = green
+ * - = obstáculo (celda no jugable)
+ * ~ = agua
+ */
+
 levels(Levels) :-
     findall(Id, level(Id, _, _, _, _), Levels).
 
