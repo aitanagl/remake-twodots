@@ -35,7 +35,8 @@ connect(Grid, NumOfColumns, Path, Effects) :-
         
         % calculamos el área 3x3 y destruimos
         indices_a_destruir(IndicesBombas, NumOfColumns, NumRows, IndicesDestruir),
-        destruir_indices(Grid2, IndicesDestruir, Grid3),
+        destruir_indices(Grid2, IndicesDestruir, Grid3pre),
+        expand_water(Grid3pre, NumOfColumns, IndicesDestruir, Grid3),
         
         % contamos cuántos puntos de colores se llevó la explosión
         count_achieved_bombas(Grid2, Grid3, AchievedBombas),
