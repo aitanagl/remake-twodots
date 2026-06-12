@@ -1,6 +1,8 @@
 # Informe del Proyecto: Two Dots
-**Lógica para Cs. de la Computación — 2026**  
+
+**Lógica para Cs. de la Computación — 2026**
 Morena Kisner, Melisa Rodriguez Sanchez y Aitana Granada Lacassagne
+
 
 ## Introducción
 
@@ -30,6 +32,7 @@ Esta distinción entre Grid1 y Grid2 le permite a React animar la desaparición 
 
 ## Lógica del juego en Prolog
 
+
 ### Flujo de `connect/4`
 
 El orden de las operaciones dentro de `connect/4` es:
@@ -42,19 +45,23 @@ El orden de las operaciones dentro de `connect/4` es:
 6. Se aplica la gravedad y se generan nuevos puntos.
 7. Se verifica la condición de victoria.
 
+
 ### Figuras cerradas
 
 `es_figura_cerrada` verifica que el camino tenga al menos 5 elementos y que el último índice ya aparezca en algún punto anterior del recorrido. Esto es suficiente para detectar cualquier figura cerrada válida: tanto un cuadrado mínimo como un lazo de forma arbitraria.
 
+
 ### Eliminación por color
 
 Cuando se detecta una figura cerrada, `eliminar_color_completo` recorre toda la grilla y vacía cada celda que contenga el color indicado, sin importar si formaba parte del camino. Las celdas con agua (`[Color, ~]`) se preservan como `[~]`, ya que el agua no desaparece con los puntos.
+
 
 ### Gravedad
 
 La gravedad opera columna por columna. Para cada una se extraen las celdas en orden, se separan los puntos que deben caer de los que no (como los obstáculos, que quedan fijos), y se reconstruye la columna poniendo los puntos al fondo y generando puntos nuevos al principio.
 
 Los obstáculos (`[-]`) interrumpen el proceso: los puntos caen hasta el primer obstáculo disponible, como si fuera un nuevo piso. Si hay un espacio vacío debajo de un obstáculo, los puntos por encima de él lo "atraviesan" y ocupan esa celda. Si una celda tenía agua, el punto nuevo que ocupa ese lugar también la hereda.
+
 
 ### Coordenadas en lista plana
 
@@ -66,6 +73,7 @@ Col  = Idx mod NumCols
 ```
 
 Este cálculo aparece en varios predicados (`indices_interiores`, `vecinos`, etc.) y fue abstraído en `idx_a_fila_col` para evitar repetición.
+
 
 ### Bombas
 
@@ -85,6 +93,7 @@ Un turno con bombas produce una secuencia de **cinco efectos** en lugar de tres,
 
 El principal desafío fue coordinar el orden de las fases para que las bombas aparezcan en pantalla antes de explotar. La solución fue separar explícitamente la fase de conversión a bomba (al cerrar la figura) de la fase de explosión (después de la primera gravedad), permitiendo que React renderice las bombas visibles antes de procesarlas.
 
+
 ### Agua
 
 El agua se representa como un modificador dentro de la celda: `[Color, ~]` para una celda con punto y agua, y `[~]` para una celda con solo agua. Esta representación permite que la lógica de eliminación, gravedad y generación de nuevos puntos respete el agua de forma consistente.
@@ -94,6 +103,7 @@ La mecánica de expansión funciona por **contagio mediante BFS**. Al eliminar p
 La condición de victoria para niveles con agua es que todas las celdas del tablero (salvo los obstáculos) tengan agua.
 
 El principal desafío fue definir correctamente el alcance de la expansión: el agua solo debe moverse hacia celdas eliminadas en ese turno, no hacia cualquier celda vacía del tablero. Esto requirió pasar explícitamente la lista de índices eliminados como conjunto de celdas válidas para el contagio.
+
 
 ### Objetivos y estado del juego
 
@@ -113,54 +123,56 @@ La condición de victoria se evalúa al finalizar la animación de cada jugada: 
 
 ## Casos de prueba
 
+
 ### Caso 1 — Conexión simple y gravedad
+
 Verificación básica: conectar puntos del mismo color, que desaparezcan y que los de arriba caigan correctamente.
 
 | Antes | Después |
 |-------|---------|
-|![](casos_testeo\conexion_simple_antes.jpeg)|![](casos_testeo\conexion_simple_despues.jpeg)|
+| ![](casos_testeo/conexion_simple_antes.jpeg) | ![](casos_testeo/conexion_simple_despues.jpeg) |
 
----
 
 ### Caso 2 — Figura cerrada y eliminación global
+
 Cerrar un rectángulo o lazo y verificar que se eliminan todos los puntos del color, incluyendo los que no forman parte del camino.
 
 | Antes | Después |
 |-------|---------|
-| ![](casos_testeo\figura_cerrada_antes.jpeg)| ![](casos_testeo\figura_cerrada_despues.jpeg) |
+| ![](casos_testeo/figura_cerrada_antes.jpeg) | ![](casos_testeo/figura_cerrada_despues.jpeg) |
 
----
 
 ### Caso 3 — Ciclo con interiores y bombas
+
 Cerrar una figura de longitud ≥ 9 que encierre puntos, y verificar que esos puntos se conviertan en bombas correctamente.
 
 | Antes | Después |
 |-------|---------|
-| ![](casos_testeo\bomba_antes.jpeg)| ![](casos_testeo\bomba_despues.jpeg) |
+| ![](casos_testeo/bomba_antes.jpeg) | ![](casos_testeo/bomba_despues.jpeg) |
 
----
 
 ### Caso 4 — Obstáculos
+
 Verificar que los puntos caen "a través" de los obstáculos: los obstáculos no se mueven y los puntos por encima de ellos caen hasta el primer espacio disponible debajo.
 
 | Antes | Después |
 |-------|---------|
-| ![](casos_testeo\gravedad_antes.jpeg) | ![](casos_testeo\gravedad_despues.jpeg) |
+| ![](casos_testeo/gravedad_antes.jpeg) | ![](casos_testeo/gravedad_despues.jpeg) |
 
----
 
 ### Caso 5 — Condición de victoria (agua y colores)
+
 Llevar el agua a todas las celdas del tablero y verificar que el juego reconoce la victoria.
 
 | Antes | Después |
 |-------|---------|
-| ![](casos_testeo\ganar_antes.jpeg) | ![](casos_testeo\ganar_después.jpeg) |
+| ![](casos_testeo/ganar_antes.jpeg) | ![](casos_testeo/ganar_después.jpeg) |
 
----
 
 ### Caso 6 — Sin movimientos restantes
+
 Gastar todos los movimientos disponibles sin cumplir los objetivos y verificar que se pierde el nivel.
 
 | Caso |
 |------|
-| ![](casos_testeo\no_mas_movimientos.jpeg) |
+| ![](casos_testeo/no_mas_movimientos.jpeg) |
